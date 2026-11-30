@@ -150,7 +150,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       setDailyMessageLabel('MENSAGEM DO DIA');
     } else {
       setDailyMessage(motivationMessages[dayNumber % motivationMessages.length]);
-      setDailyMessageLabel('MENSAGEM DE MOTIVAÇÃO');
+      setDailyMessageLabel('MENSAGEM DO DIA');
     }
     setDailyMessageOpen(true);
   }, []);
@@ -534,6 +534,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
       {dailyMessageOpen && (
         <div className="homefin-welcome-scene fixed inset-0 z-[160] flex items-center justify-center overflow-hidden p-4 print:hidden">
+          <div className="homefin-welcome-intro-flash" aria-hidden="true" />
+          <div className="homefin-welcome-intro-line" aria-hidden="true" />
+          <div className="homefin-welcome-intro-frame" aria-hidden="true" />
           <div className="homefin-welcome-stars" aria-hidden="true">
             {Array.from({ length: 18 }, (_, i) => <i key={i} style={{ left: `${(i * 37 + 9) % 100}%`, top: `${(i * 53 + 7) % 100}%`, animationDelay: `${(i % 7) * -.65}s`, animationDuration: `${4 + (i % 5)}s` }} />)}
           </div>
@@ -561,11 +564,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           </section>
           <style>{`
             .homefin-welcome-scene{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,rgba(14,116,255,.42),transparent 52%),rgba(2,8,25,.82);backdrop-filter:blur(16px)}
+            .homefin-welcome-intro-flash{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#d8f5ff;box-shadow:0 0 18px 8px #268cff,0 0 60px 28px rgba(22,103,255,.9);opacity:0;transform:translate(-50%,-50%) scale(.1);animation:homefinSplashFlash 1.15s cubic-bezier(.16,.8,.2,1) .45s both}
+            .homefin-welcome-intro-line{position:absolute;left:50%;top:50%;width:100vw;height:3px;transform:translate(-50%,-50%) scaleX(.02);background:linear-gradient(90deg,transparent,#65caff 35%,#e4f8ff 50%,#65caff 65%,transparent);box-shadow:0 0 14px 4px rgba(50,145,255,.9);opacity:0;animation:homefinSplashLine 1.1s ease-out .95s both}
+            .homefin-welcome-intro-frame{position:absolute;left:50%;top:50%;width:min(82vw,560px);height:min(76vh,560px);border:2px solid rgba(70,153,255,0);border-radius:34px;opacity:0;transform:translate(-50%,-50%) scale(.68);box-shadow:0 0 24px rgba(45,130,255,0);animation:homefinSplashFrame 1.3s ease-out 1.15s both}
             .homefin-welcome-stars{position:absolute;inset:0;overflow:hidden;pointer-events:none}
             .homefin-welcome-stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c9edff;box-shadow:0 0 8px 3px rgba(96,190,255,.75);animation:homefinStarFloat 5s ease-in-out infinite alternate}
             .homefin-welcome-aura{position:absolute;width:min(70vw,620px);aspect-ratio:1;border-radius:50%;filter:blur(65px);opacity:.25;pointer-events:none;animation:homefinAura 9s ease-in-out infinite alternate}
             .homefin-welcome-aura-one{background:#168bff;top:8%;left:5%}.homefin-welcome-aura-two{background:#06b6d4;right:3%;bottom:0;animation-delay:-4s}
-            .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(4,24,61,.96),rgba(8,66,139,.88) 52%,rgba(4,38,91,.92));background-size:180% 180%;box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinWelcomeEntrance 1.05s cubic-bezier(.16,1,.3,1) both,homefinCardFloat 6s ease-in-out 1.1s infinite,homefinCardBluePulse 3.5s ease-in-out 1.1s infinite,homefinBlueGradient 9s ease-in-out infinite}
+            .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(4,24,61,.96),rgba(8,66,139,.88) 52%,rgba(4,38,91,.92));background-size:180% 180%;box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinSplashCardReveal 1.1s cubic-bezier(.18,.85,.25,1) 1.45s both,homefinCardFloat 6s ease-in-out 2.6s infinite,homefinCardBluePulse 3.5s ease-in-out 2.6s infinite,homefinBlueGradient 9s ease-in-out infinite}
             .homefin-welcome-shine{position:absolute;inset:-60% auto -60% -75%;width:48%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:homefinShine 5.5s ease-in-out 1s infinite}
                         .homefin-welcome-pulse{animation:homefinGlow 5s ease-in-out infinite alternate}
                         .homefin-welcome-sun{animation:homefinSunTurn 12s linear infinite}
@@ -577,6 +583,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             @keyframes homefinCardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
             @keyframes homefinCardBluePulse{0%,100%{box-shadow:0 0 0 1px rgba(56,189,248,.45),0 0 18px 3px rgba(14,165,233,.5),0 0 48px 10px rgba(37,99,235,.32),0 28px 100px rgba(2,8,23,.65)}50%{box-shadow:0 0 0 2px rgba(125,211,252,.9),0 0 28px 7px rgba(14,165,233,.85),0 0 70px 18px rgba(37,99,235,.55),0 28px 100px rgba(2,8,23,.65)}}
             @keyframes homefinBlueGradient{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+            @keyframes homefinSplashFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}28%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(13)}}
+            @keyframes homefinSplashLine{0%{opacity:0;transform:translate(-50%,-50%) scaleX(.02)}25%{opacity:1;transform:translate(-50%,-50%) scaleX(1)}100%{opacity:0;transform:translate(-50%,-50%) scaleX(1.12)}}
+            @keyframes homefinSplashFrame{0%{opacity:0;transform:translate(-50%,-50%) scale(.68);border-color:rgba(70,153,255,0);box-shadow:0 0 5px rgba(45,130,255,0)}30%{opacity:.9;border-color:rgba(70,153,255,.8);box-shadow:0 0 26px rgba(45,130,255,.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5);border-color:rgba(70,153,255,0);box-shadow:0 0 50px rgba(45,130,255,0)}}
+            @keyframes homefinSplashCardReveal{0%{opacity:0;transform:scale(.38);filter:brightness(3) blur(5px)}65%{opacity:1;transform:scale(1.06);filter:brightness(1.25) blur(0)}100%{opacity:1;transform:scale(1);filter:brightness(1)}}
             @keyframes homefinWelcomeEntrance{0%{opacity:0;transform:translateY(55px) scale(.86);filter:blur(14px)}65%{opacity:1;transform:translateY(-5px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
             @keyframes homefinStarFloat{from{opacity:.15;transform:translate3d(0,10px,0) scale(.7)}to{opacity:.95;transform:translate3d(8px,-18px,0) scale(1.5)}}
             @keyframes homefinAura{from{transform:translate3d(-3%,2%,0) scale(.88)}to{transform:translate3d(5%,-4%,0) scale(1.12)}}
@@ -585,7 +595,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                         @keyframes homefinSunTurn{to{transform:rotate(360deg)}}
             @keyframes homefinTextReveal{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
             @keyframes homefinButtonIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
-            @media(prefers-reduced-motion:reduce){.homefin-welcome-scene *, .homefin-welcome-scene *:before{animation:none!important;transition:none!important}}
+            @media(prefers-reduced-motion:reduce){.homefin-welcome-scene *, .homefin-welcome-scene *:before{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}
           `}</style>
         </div>
       )}
