@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Método não permitido.' });
   }
 
-  const { familyId, imageBase64, mimeType, purpose = 'inventory' } = req.body || {};
+  const { familyId, imageBase64, mimeType, transcript, purpose = 'inventory' } = req.body || {};
   if (
     typeof familyId !== 'string' ||
     !FAMILY_PATTERN.test(familyId) ||
@@ -21,7 +21,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Identificador familiar inválido.' });
   }
 
-  if (!['inventory', 'shopping'].includes(purpose)) {
+  if (!['inventory', 'shopping', 'shopping-voice'].includes(purpose)) {
     return res.status(400).json({ error: 'Finalidade de reconhecimento inválida.' });
   }
 
