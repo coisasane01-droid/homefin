@@ -329,8 +329,8 @@ const Shopping: React.FC = () => {
     for (const product of products) {
       const productName = typeof product?.name === 'string' ? product.name.trim().slice(0, 120) : '';
       if (!productName) continue;
-      const key = productName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
-      const exists = items.some(item => !item.checked && item.name.replace(/^\\p{Extended_Pictographic}\\s*/u, '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR') === key);
+      const key = productName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+      const exists = items.some(item => !item.checked && item.name.replace(/^\p{Extended_Pictographic}\s*/u, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR') === key);
       if (exists) continue;
       await db.addShoppingItem({ id: generateId(), name: withShoppingEmoji(productName), estimatedValue: 0, checked: false });
       added++;
