@@ -25,6 +25,7 @@ import { DEFAULT_QUICK_MENU, normalizeQuickMenu } from './quickMenuConfig';
 import { SIDEBAR_MENU_ITEMS } from './navigationConfig';
 import PageAdvertisement from './PageAdvertisement';
 import LanguageSelector from './LanguageSelector';
+import FamilySetupPrompts from './FamilySetupPrompts';
 
 const colors = {
   slate: '#64748b',
@@ -626,6 +627,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           </section>
         </div>
       )}
+      {!dailyMessageOpen && <FamilySetupPrompts />}
       <QuickMenu
         enabled={quickMenu.enabled}
         items={quickMenu.items.filter(item => !disabledFamilyPages.includes(item.id))}
