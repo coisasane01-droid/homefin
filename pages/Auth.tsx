@@ -225,10 +225,21 @@ const Auth: React.FC = () => {
       }
     };
 
-    void start();
+    // Aguarda a abertura terminar para que a solicitação biométrica
+    // apareça por cima da tela de login, nunca escondida atrás da animação.
+    const startAfterSplash = () => {
+      if (!document.getElementById('homefin-startup-splash')) {
+        void start();
+        return;
+      }
+      window.addEventListener('homefin:splash-complete', start, { once: true });
+    };
+
+    startAfterSplash();
 
     return () => {
       cancelled = true;
+      window.removeEventListener('homefin:splash-complete', start);
     };
   }, [authStatusReady, mode]);
 
