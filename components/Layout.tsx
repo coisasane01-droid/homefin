@@ -13,6 +13,8 @@ import {
   MicOff,
   Sparkles,
   Loader2,
+  Sun,
+  Heart,
 } from 'lucide-react';
 import { db } from '../services/db';
 import { saasDb } from '../services/saasDb';
@@ -73,6 +75,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { t } = useTranslation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [dailyMessageOpen, setDailyMessageOpen] = useState(false);
+  const [dailyMessage, setDailyMessage] = useState('');
   const [voiceAssistantOpen, setVoiceAssistantOpen] = useState(false);
   const [voiceAssistantListening, setVoiceAssistantListening] = useState(false);
   const [voiceAssistantLoading, setVoiceAssistantLoading] = useState(false);
@@ -110,6 +114,40 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     window.addEventListener('homefin-saas-synced', refreshFamilyPageAccess);
     return () => window.removeEventListener('homefin-saas-synced', refreshFamilyPageAccess);
   }, []);
+
+  useEffect(() => {
+    const familyId = localStorage.getItem('homefin_current_family_id') || '';
+    if (!familyId || familyId === 'v1') return;
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date());
+    const storageKey = `homefin_daily_welcome_${familyId}`;
+    if (localStorage.getItem(storageKey) === today) return;
+
+    const messages = [
+      'Cada pequena atitude de hoje pode construir um futuro melhor. Sigam juntos, com carinho, planejamento e esperança.',
+      'Um novo dia é uma nova oportunidade de cuidar dos sonhos e celebrar cada conquista, por menor que pareça.',
+      'A força de uma família está na união. Que hoje não faltem diálogo, coragem e motivos para sorrir.',
+      'Organizar o presente é uma forma de cuidar do amanhã. Um passo de cada vez também leva longe.',
+      'Que hoje seja leve, produtivo e cheio de boas escolhas. Grandes conquistas começam com pequenas atitudes.',
+      'O que vocês constroem juntos tem ainda mais valor. Continuem acreditando nos planos e cuidando uns dos outros.',
+      'Nem todo progresso aparece de uma vez. Valorizem cada esforço: vocês estão construindo algo importante.'
+    ];
+    const dayNumber = Number(today.replace(/-/g, ''));
+    setDailyMessage(messages[dayNumber % messages.length]);
+    setDailyMessageOpen(true);
+  }, []);
+
+  const closeDailyMessage = () => {
+    const familyId = localStorage.getItem('homefin_current_family_id') || '';
+    if (familyId && familyId !== 'v1') {
+      const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date());
+      localStorage.setItem(`homefin_daily_welcome_${familyId}`, today);
+    }
+    setDailyMessageOpen(false);
+  };
 
   useEffect(() => {
     loadSettings();
@@ -477,6 +515,32 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         />
       )}
 
+      {dailyMessageOpen && (
+        <div className="fixed inset-0 z-[160] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-md print:hidden">
+          <section role="dialog" aria-modal="true" aria-labelledby="homefin-daily-title"
+            className="homefin-daily-welcome relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-white/35 bg-white/15 p-6 text-white shadow-[0_28px_100px_rgba(2,8,23,.55)] backdrop-blur-2xl sm:p-8">
+            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-cyan-300/25 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-20 -left-12 h-52 w-52 rounded-full bg-violet-400/25 blur-3xl" />
+            <div className="relative">
+              <div className="mb-6 flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold tracking-widest text-blue-50"><Sun size={15}/> MENSAGEM DO DIA</span>
+                <Heart size={21} className="text-pink-200"/>
+              </div>
+              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/30 bg-white/15 shadow-lg backdrop-blur-xl"><Sparkles size={32}/></div>
+              <p className="mb-2 text-sm font-medium text-blue-100">Um novo dia para vocês</p>
+              <h2 id="homefin-daily-title" className="mb-4 text-3xl font-black leading-tight sm:text-4xl">Bom dia, {houseName && houseName !== 'Carregando...' ? houseName : 'família'}! <span aria-hidden="true">☀️</span></h2>
+              <p className="text-base leading-relaxed text-white/95 sm:text-lg">{dailyMessage}</p>
+              <p className="mt-6 text-sm font-semibold text-blue-100">Um dia de cada vez. Uma conquista de cada vez. 💙</p>
+              <button type="button" onClick={closeDailyMessage} className="mt-8 w-full rounded-2xl border border-white/35 bg-white/90 px-5 py-4 text-base font-extrabold text-blue-900 shadow-[0_8px_30px_rgba(255,255,255,.18)] transition hover:-translate-y-0.5 hover:bg-white active:scale-[.98]">Começar meu dia</button>
+            </div>
+          </section>
+          <style>{`
+            @keyframes homefinWelcomeIn {0%{opacity:0;transform:translateY(26px) scale(.94);filter:blur(8px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+            .homefin-daily-welcome{animation:homefinWelcomeIn .72s cubic-bezier(.2,.8,.2,1) both;background:linear-gradient(135deg,rgba(9,35,78,.91),rgba(31,65,130,.76),rgba(78,45,130,.68))}
+            @media(prefers-reduced-motion:reduce){.homefin-daily-welcome{animation:none}}
+          `}</style>
+        </div>
+      )}
       <div className="fixed bottom-24 right-4 z-[110] print:hidden md:bottom-6 md:right-6">
         <button type="button" onClick={startVoiceAssistant} aria-label="Assistente de voz com IA"
           className="flex h-14 items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-blue-600 px-5 text-white shadow-xl shadow-blue-900/25 ring-2 ring-white/80 transition hover:scale-105 active:scale-95">
