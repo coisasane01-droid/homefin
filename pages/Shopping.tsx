@@ -311,30 +311,36 @@ const Shopping: React.FC = () => {
   };
 
   const addShoppingItemsFromVoice = async (transcript: string) => {
-    // O reconhecimento de fala do navegador já entrega a transcrição em pt-BR.
-    // Separar os itens localmente evita esperar uma segunda chamada remota à IA.
-    const cleaned = transcript
-      .replace(/^(por favor[, ]*)?(adiciona|adicionar|coloca|colocar|inclui|incluir|anota|anotar)\s+/i, '')
-      .replace(/\b(na lista de compras|na lista|para a lista|por favor)\b/gi, '')
-      .trim();
-    const candidates = cleaned
-      .split(/[,;\n]+|\s+e\s+/i)
-      .map(value => value.trim().replace(/^[.\s]+|[.\s]+$/g, ''))
-      .filter(Boolean)
-      .slice(0, 30);
-    if (!candidates.length) throw new Error('Não identifiquei produtos. Fale os itens separados por “e” ou por vírgula.');
+    const familyId = localStorage.getItem('homefin_current_family_id') || '';
+    if (!familyId || familyId === 'v1') throw new Error('Entre na sua família para usar a inclusão por voz.');
+    const token = await getFamilySessionToken(familyId);
+    if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
+
+    // A transcrição do navegador frequentemente vem sem vírgulas ou pausas.
+    // A IA separa os nomes compostos dos produtos em itens distintos.
+    const response = await fetch(homefinApiUrl('/api/inventory-recognize'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      body: JSON.stringify({ familyId, purpose: 'shopping-voice', transcript }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'A IA não conseguiu separar os produtos falados.');
+    const products = Array.isArray(result.products) ? result.products : [];
+    if (!products.length) throw new Error('Não identifiquei produtos na fala. Tente novamente.');
 
     const normalize = (value: string) => value
-      .replace(/^\p{Extended_Pictographic}\s*/u, '')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-
+      .replace(/^\\p{Extended_Pictographic}\\s*/u, '')
+      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
     const existing = new Set(items.filter(item => !item.checked).map(item => normalize(item.name)));
-    const unique = [...new Set(candidates.map(value => value.slice(0, 120)))];
+    const unique = [...new Map(products
+      .map((product: any) => typeof product?.name === 'string' ? product.name.trim().slice(0, 120) : '')
+      .filter(Boolean)
+      .map((name: string) => [normalize(name), name] as const)).values()];
     const toAdd = unique.filter(name => !existing.has(normalize(name)));
-    if (!toAdd.length) throw new Error('Os produtos falados já estão na lista.');
-    
-    // Inserções locais em paralelo: a lista aparece imediatamente, sem esperar Gemini.
+    if (!toAdd.length) throw new Error('Os produtos reconhecidos já estavam na lista.');
+
     await Promise.all(toAdd.map(productName => db.addShoppingItem({
       id: generateId(),
       name: withShoppingEmoji(productName),
