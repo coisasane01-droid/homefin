@@ -107,7 +107,6 @@
       // Abertura animada do HomeFin: roda sobre a tela inicial sem alterar a rota.
       (function () {
         try {
-          if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
           const overlay = document.createElement('div');
           overlay.id = 'homefin-startup-splash';
           overlay.setAttribute('aria-label', 'Abrindo HomeFin');
