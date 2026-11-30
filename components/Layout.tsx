@@ -528,7 +528,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             <div className="homefin-welcome-orbit homefin-welcome-orbit-one" aria-hidden="true" />
             <div className="homefin-welcome-orbit homefin-welcome-orbit-two" aria-hidden="true" />
             <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-cyan-300/30 blur-3xl homefin-welcome-pulse" />
-            <div className="pointer-events-none absolute -bottom-20 -left-12 h-52 w-52 rounded-full bg-violet-400/30 blur-3xl homefin-welcome-pulse" />
+            <div className="pointer-events-none absolute -bottom-20 -left-12 h-52 w-52 rounded-full bg-cyan-300/30 blur-3xl homefin-welcome-pulse" />
             <div className="relative z-10">
               <div className="mb-6 flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-bold tracking-widest text-blue-50 shadow-lg backdrop-blur-xl"><Sun size={15} className="homefin-welcome-sun"/> SEU NOVO DIA</span>
@@ -543,12 +543,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             </div>
           </section>
           <style>{`
-            .homefin-welcome-scene{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,rgba(31,83,164,.38),transparent 52%),rgba(2,8,25,.78);backdrop-filter:blur(16px)}
+            .homefin-welcome-scene{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,rgba(14,116,255,.42),transparent 52%),rgba(2,8,25,.82);backdrop-filter:blur(16px)}
             .homefin-welcome-stars{position:absolute;inset:0;overflow:hidden;pointer-events:none}
             .homefin-welcome-stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c9edff;box-shadow:0 0 8px 3px rgba(96,190,255,.55);animation:homefinStarFloat 5s ease-in-out infinite alternate}
             .homefin-welcome-aura{position:absolute;width:min(70vw,620px);aspect-ratio:1;border-radius:50%;filter:blur(65px);opacity:.25;pointer-events:none;animation:homefinAura 9s ease-in-out infinite alternate}
-            .homefin-welcome-aura-one{background:#168bff;top:8%;left:5%}.homefin-welcome-aura-two{background:#8b5cf6;right:3%;bottom:0;animation-delay:-4s}
-            .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(7,28,67,.94),rgba(24,65,132,.84) 52%,rgba(67,39,112,.86));box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinWelcomeEntrance 1.05s cubic-bezier(.16,1,.3,1) both}
+            .homefin-welcome-aura-one{background:#168bff;top:8%;left:5%}.homefin-welcome-aura-two{background:#06b6d4;right:3%;bottom:0;animation-delay:-4s}
+            .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(4,24,61,.96),rgba(8,66,139,.88) 52%,rgba(4,38,91,.92));box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinWelcomeEntrance 1.05s cubic-bezier(.16,1,.3,1) both}
             .homefin-welcome-shine{position:absolute;inset:-60% auto -60% -75%;width:48%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:homefinShine 5.5s ease-in-out 1s infinite}
                         .homefin-welcome-pulse{animation:homefinGlow 5s ease-in-out infinite alternate}
                         .homefin-welcome-sun{animation:homefinSunTurn 12s linear infinite}
