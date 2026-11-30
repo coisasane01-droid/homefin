@@ -1,95 +1,54 @@
 import React from 'react';
 
-const getInitialBackground = (): React.CSSProperties => {
-  try {
-    const hash = window.location.hash || '';
-    const query = hash.includes('?') ? hash.split('?').slice(1).join('?') : '';
-    const params = new URLSearchParams(query);
-    const familyId =
-      params.get('family') ||
-      window.localStorage.getItem('homefin_current_family_id') ||
-      'v1';
-
-    const isLoginRoute = hash.split('?')[0].includes('/login');
-
-    const isFamilyRedirect =
-      Boolean(familyId) &&
-      familyId !== 'v1' &&
-      (hash.split('?')[0] === '#' || hash.split('?')[0] === '#/');
-
-    if (isLoginRoute || isFamilyRedirect) {
-      const familyRaw = window.localStorage.getItem(`homefin_data_${familyId}`);
-      if (familyRaw) {
-        const familyData = JSON.parse(familyRaw);
-        const settings = familyData?.settings;
-
-        if (settings?.backgroundImage) {
-          return {
-            backgroundColor: '#111827',
-            backgroundImage: `url("${settings.backgroundImage}")`,
-            backgroundSize:
-              settings.backgroundFit === 'contain'
-                ? 'contain'
-                : `${settings.backgroundZoom || 100}%`,
-            backgroundPosition: settings.backgroundPosition || 'center',
-            backgroundRepeat: 'no-repeat',
-          };
-        }
-      }
-    }
-
-    const raw = window.localStorage.getItem('homefin_saas_data_v1');
-    if (raw) {
-      const data = JSON.parse(raw);
-      const config = data.landingConfig || {};
-
-      if (config.bannerImage) {
-        return {
-          backgroundColor: config.bgColorStart || '#312e81',
-          backgroundImage: `url("${config.bannerImage}")`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-        };
-      }
-    }
-  } catch (error) {
-    console.error('Não foi possível carregar o fundo inicial:', error);
-  }
-
-  return { backgroundColor: '#ffffff' };
-};
-
 const LoadingScreen: React.FC = () => (
   <div
-    style={{
-      position: 'fixed',
-      inset: 0,
-      zIndex: 99999,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...getInitialBackground(),
-    }}
+    className="homefin-app-loading"
+    role="status"
+    aria-label="Carregando HomeFin"
   >
-    <div
-      style={{
-        width: 48,
-        height: 48,
-        borderRadius: '50%',
-        border: '5px solid #dbeafe',
-        borderTopColor: '#3b82f6',
-        borderRightColor: '#60a5fa',
-        animation: 'homefin-spin 0.8s linear infinite',
-      }}
-    />
-    <style>
-      {`
-        @keyframes homefin-spin {
-          to { transform: rotate(360deg); }
-        }
-      `}
-    </style>
+    <div className="homefin-loading-glow" aria-hidden="true" />
+    <div className="homefin-loading-spinner" aria-hidden="true" />
+    <style>{`
+      .homefin-app-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 48%, rgba(12, 65, 145, .38), transparent 48%), #020a1f;
+      }
+      .homefin-loading-glow {
+        position: absolute;
+        width: min(56vw, 360px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: rgba(24, 112, 255, .2);
+        filter: blur(65px);
+        animation: homefinLoadingGlow 3s ease-in-out infinite alternate;
+      }
+      .homefin-loading-spinner {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 4px solid rgba(147, 197, 253, .2);
+        border-top-color: #38bdf8;
+        border-right-color: #2563eb;
+        box-shadow: 0 0 18px rgba(37, 99, 235, .4);
+        animation: homefinLoadingSpin .8s linear infinite;
+      }
+      @keyframes homefinLoadingSpin { to { transform: rotate(360deg); } }
+      @keyframes homefinLoadingGlow {
+        from { opacity: .45; transform: scale(.86); }
+        to { opacity: .9; transform: scale(1.12); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .homefin-loading-spinner { animation: none; }
+        .homefin-loading-glow { animation: none; }
+      }
+    `}</style>
   </div>
 );
 
