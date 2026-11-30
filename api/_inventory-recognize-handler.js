@@ -21,11 +21,16 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Identificador familiar inválido.' });
   }
 
-  if (!['inventory', 'shopping', 'shopping-voice'].includes(purpose)) {
+  if (!['inventory', 'shopping', 'shopping-voice', 'form-assistant'].includes(purpose)) {
     return res.status(400).json({ error: 'Finalidade de reconhecimento inválida.' });
   }
 
-  if (purpose === 'shopping-voice') {
+  if (purpose === 'form-assistant') {
+    if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 2000 ||
+        typeof req.body?.page !== 'string' || !Array.isArray(req.body?.fields) || req.body.fields.length > 80) {
+      return res.status(400).json({ error: 'Pedido ou campos do formulário inválidos.' });
+    }
+  } else if (purpose === 'shopping-voice') {
     if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 2000) {
       return res.status(400).json({ error: 'Fala vazia ou muito longa. Grave novamente.' });
     }
@@ -52,6 +57,56 @@ export default async function handler(req, res) {
       return res.status(503).json({
         error: 'O reconhecimento por foto ainda não está configurado no servidor. Cadastre GEMINI_API_KEY nas variáveis da Vercel.',
       });
+    }
+
+    if (purpose === 'form-assistant') {
+      const fields = req.body.fields.map((field, index) => ({
+        id: String(field?.id || `field_${index}`).slice(0, 40),
+        label: String(field?.label || '').slice(0, 100),
+        type: String(field?.type || 'text').slice(0, 30),
+        options: Array.isArray(field?.options) ? field.options.map(value => String(value).slice(0, 80)).slice(0, 30) : []
+      }));
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-flash-preview',
+        contents: [
+          'Você é o assistente de preenchimento de formulários do HomeFin, em português brasileiro.',
+          'Página atual: ' + String(req.body.page).slice(0, 50),
+          'Pedido falado pelo usuário: ' + transcript.trim(),
+          'Campos visíveis do formulário (use somente os IDs fornecidos): ' + JSON.stringify(fields),
+          'Identifique quais campos o usuário pediu para preencher. Retorne somente valores explícitos ou inferências seguras a partir do pedido.',
+          'Para datas relativas como amanhã, use a data local do Brasil (America/Sao_Paulo) atual: ' + new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) + '. Retorne datas no formato YYYY-MM-DD.',
+          'Para valores monetários, retorne somente número decimal com ponto. Para selects, value deve corresponder exatamente a uma das opções fornecidas.',
+          'Não invente dados pessoais, categorias ou campos. Não preencha campos que não tenham correspondência clara. Não execute ações nem salve.',
+          'Retorne apenas pares id/value para campos que possam ser preenchidos com segurança.'
+        ].join(' '),
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              values: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: { id: { type: Type.STRING }, value: { type: Type.STRING } },
+                  required: ['id', 'value']
+                }
+              }
+            },
+            required: ['values']
+          }
+        }
+      });
+      if (!response.text) return res.status(422).json({ error: 'A IA não conseguiu interpretar os campos.' });
+      const parsed = JSON.parse(response.text);
+      const allowedIds = new Set(fields.map(field => field.id));
+      const values = (Array.isArray(parsed.values) ? parsed.values : [])
+        .filter(item => allowedIds.has(String(item?.id)) && typeof item?.value === 'string')
+        .map(item => ({ id: String(item.id), value: item.value.trim().slice(0, 500) }))
+        .filter(item => item.value)
+        .slice(0, 80);
+      return res.status(200).json({ values });
     }
 
     const isShopping = purpose === 'shopping';
