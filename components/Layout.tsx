@@ -147,7 +147,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     if (dayNumber % 2 === 0) {
       const verse = bibleMessages[Math.floor(dayNumber / 2) % bibleMessages.length];
       setDailyMessage(`${verse.text} — ${verse.reference}`);
-      setDailyMessageLabel('MENSAGEM BÍBLICA DO DIA');
+      setDailyMessageLabel('MENSAGEM DO DIA');
     } else {
       setDailyMessage(motivationMessages[dayNumber % motivationMessages.length]);
       setDailyMessageLabel('MENSAGEM DE MOTIVAÇÃO');
