@@ -1,57 +1,69 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#020a1f">
-<title>HomeFin</title>
+<title>HomeFin – Abertura</title>
 <style>
-:root{color-scheme:dark;--bg:#020a1f;--text:#e8f0ff;--tag:#bcd8ff;--L:min(38vw,170px)}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
-body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text)}
-.stage{position:relative;height:100%;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(20,67,145,.24),transparent 58%),#020a1f}
-.center{display:flex;flex-direction:column;align-items:center;gap:34px}
+:root{--bg:#020a1f;--text:#e8f0ff;--tagc:#bcd8ff;--L:min(38vw,170px);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stage{position:relative;height:100%;min-height:100dvh;display:grid;place-items:center;background:var(--bg)}
+.center{position:relative;display:flex;flex-direction:column;align-items:center;gap:34px}
 .wrap{position:relative;width:var(--L);height:var(--L)}
 .wrap>*{position:absolute;pointer-events:none}
-.glow{left:50%;top:50%;width:150vmax;height:150vmax;translate:-50% -50%;background:radial-gradient(circle,rgba(40,130,255,.75),rgba(31,110,255,.3) 10%,rgba(11,42,107,.12) 24%,transparent 40%);opacity:0;transform:scale(.3)}
-.rays{left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;background:repeating-conic-gradient(from 0deg,rgba(110,180,255,.5) 0 5deg,transparent 5deg 16deg);mask-image:radial-gradient(circle closest-side,#000,transparent);filter:blur(1.5px);opacity:0}
-.halo{left:50%;top:50%;width:calc(var(--L)*1.9);height:calc(var(--L)*1.9);margin:calc(var(--L)*-.95) 0 0 calc(var(--L)*-.95);border-radius:50%;background:radial-gradient(circle,rgba(90,170,255,.85),rgba(50,130,255,.35) 40%,transparent 70%);filter:blur(10px);opacity:0}
+.glow{left:50%;top:50%;width:150vmax;height:150vmax;translate:-50% -50%;background:radial-gradient(circle at center,rgba(40,130,255,.75) 0,rgba(31,110,255,.3) 10%,rgba(11,42,107,.12) 24%,rgba(2,10,31,0) 40%);opacity:0;transform:scale(.3)}
+.rays{--o:.9;left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;background:repeating-conic-gradient(from 0deg,rgba(110,180,255,.5) 0 5deg,rgba(110,180,255,0) 5deg 16deg);-webkit-mask-image:radial-gradient(circle closest-side,#000 0,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 0,transparent 100%);filter:blur(1.5px);opacity:0}
+.halo{left:50%;top:50%;width:calc(var(--L)*1.9);height:calc(var(--L)*1.9);margin:calc(var(--L)*-.95) 0 0 calc(var(--L)*-.95);border-radius:50%;background:radial-gradient(circle,rgba(90,170,255,.85) 0,rgba(50,130,255,.35) 40%,rgba(50,130,255,0) 70%);filter:blur(10px);opacity:0}
 .logo{inset:0;border-radius:22.5%;overflow:hidden;opacity:0;transform:scale(.7);box-shadow:0 0 50px 8px rgba(70,160,255,.75),0 20px 60px rgba(31,123,255,.6)}
 .logo img{display:block;width:100%;height:100%;object-fit:cover}
-.logo:after{content:"";position:absolute;inset:-20% auto -20% -60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);opacity:0}
-.core{left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:radial-gradient(circle,#fff,#b5dcff 25%,rgba(60,140,255,.6) 50%,transparent 70%);opacity:0;transform:scale(0)}
+.logo::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);opacity:0}
+.core{left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:radial-gradient(circle,#fff 0,#b5dcff 25%,rgba(60,140,255,.6) 50%,rgba(60,140,255,0) 70%);opacity:0;transform:scale(0)}
 .ring{inset:0;border-radius:22.5%;border:2px solid rgba(150,205,255,.9);box-shadow:0 0 20px rgba(80,170,255,.8);opacity:0}
 .beam{left:50%;top:50%;width:100vw;height:2px;margin:-1px 0 0 -50vw;background:linear-gradient(90deg,transparent,#d6ecff,transparent);box-shadow:0 0 18px 4px rgba(90,170,255,.8);opacity:0;transform:scaleX(0)}
-.tag{font-size:15px;letter-spacing:.02em;color:var(--tag);text-shadow:0 0 14px rgba(70,160,255,.9);opacity:0;transform:translateY(8px)}
+.tag{font-size:15px;letter-spacing:.02em;color:var(--tagc);text-shadow:0 0 14px rgba(70,160,255,.9);opacity:0;transform:translateY(8px)}
+.hint{position:absolute;bottom:calc(3vh + env(safe-area-inset-bottom,0px));font-size:12px;color:#7f9bd0;opacity:0}
+.m{position:absolute;bottom:-20px;border-radius:50%;background:#bfe0ff;box-shadow:0 0 10px 3px rgba(80,170,255,.9);opacity:0;pointer-events:none}
 .play .core{animation:core 1.3s ease-in .2s forwards}
 .play .glow{animation:glow 1.4s ease-out 1s forwards}
-.play .rays{animation:fade 1.2s ease-out 1s forwards,spin 26s linear 1s infinite}
-.play .halo{animation:fade 1s ease-out 1s forwards,pulse 2.4s ease-in-out 2s infinite alternate}
+.play .rays{animation:fadeTo 1.2s ease-out 1s forwards,spin 26s linear 1s infinite}
+.play .halo{animation:fadeTo 1s ease-out 1s forwards,hpulse 2.4s ease-in-out 2s infinite alternate}
 .play .logo{animation:pop 1s cubic-bezier(.2,.9,.3,1) 1s forwards,float 3.5s ease-in-out 2.3s infinite alternate}
 .play .ring{animation:ring 1.1s ease-out 1.05s forwards}
 .play .beam{animation:beam 1s ease-out 1s forwards}
-.play .logo:after{animation:shine .9s ease-in-out 2s forwards}
+.play .logo::after{animation:shine .9s ease-in-out 2s forwards}
 .play .tag{animation:rise .8s ease-out 2s forwards}
+.play .hint{animation:fadeTo .6s ease-out 3.3s forwards}
+.play .m{animation:drift var(--d) linear var(--dl) infinite}
 @keyframes core{0%{opacity:0;transform:scale(0)}55%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(9)}}
 @keyframes glow{to{opacity:1;transform:scale(1)}}
-@keyframes fade{to{opacity:1}}
+@keyframes fadeTo{to{opacity:var(--o,1)}}
 @keyframes spin{to{rotate:360deg}}
-@keyframes pulse{to{scale:1.18}}
+@keyframes hpulse{from{scale:1}to{scale:1.18}}
 @keyframes pop{0%{opacity:0;transform:scale(.7);filter:brightness(4)}60%{filter:brightness(1.4)}100%{opacity:1;transform:scale(1);filter:brightness(1)}}
-@keyframes ring{to{opacity:0;transform:scale(2.6)}}
+@keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
 @keyframes beam{0%{opacity:0;transform:scaleX(0)}30%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.2)}}
-@keyframes shine{to{opacity:1;transform:skewX(-18deg) translateX(520%)}}
-@keyframes float{to{translate:0 -8px}}
+@keyframes shine{0%{opacity:1;transform:skewX(-18deg) translateX(0)}100%{opacity:1;transform:skewX(-18deg) translateX(520%)}}
+@keyframes float{from{translate:0 0}to{translate:0 -8px}}
 @keyframes rise{to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.play .glow,.play .logo,.play .halo,.play .tag{animation:none;opacity:1;transform:none;filter:none}.play .rays{animation:none;opacity:.6}.play .core,.play .ring,.play .beam,.play .logo:after{display:none}}
+@keyframes drift{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--x),-110vh);opacity:0}}
+@media(prefers-reduced-motion:reduce){.play .glow,.play .logo,.play .halo,.play .tag,.play .hint{animation:none;opacity:1;transform:none;filter:none}.play .rays{animation:none;opacity:.6}.play .core,.play .ring,.play .beam,.play .m,.play .logo::after{display:none}}
 </style>
 </head>
 <body>
-<div class="stage" id="stage"><div class="center"><div class="wrap">
-<div class="glow"></div><div class="halo"></div><div class="rays"></div>
-<div class="logo"><img src="/homefin-icon-192.png" alt="HomeFin"></div>
-<div class="ring"></div><div class="beam"></div><div class="core"></div>
-</div><div class="tag">Suas finanças da casa, em ordem</div></div></div>
-<script>document.getElementById('stage').classList.add('play');</script>
+<div class="stage play" id="s">
+ <div class="center"><div class="wrap">
+  <div class="glow"></div><div class="rays"></div><div class="halo"></div>
+  <div class="logo"><img alt="HomeFin" src="/homefin-icon-192.png"></div>
+  <div class="ring"></div><div class="beam"></div><div class="core"></div>
+ </div><div class="tag">Suas finanças da casa, em ordem</div></div>
+ <div class="hint">Toque para repetir</div>
+</div>
+<script>
+const s=document.getElementById('s');
+for(let i=0;i<16;i++){const p=document.createElement('i');p.className='m';const z=2+Math.random()*4;p.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;--d:${5+Math.random()*6}s;--dl:${1.2+Math.random()*4}s;--x:${(Math.random()-.5)*80}px`;s.appendChild(p)}
+function play(){s.classList.remove('play');void s.offsetWidth;s.classList.add('play')}
+document.body.addEventListener('click',play);
+</script>
 </body></html>
