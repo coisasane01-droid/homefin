@@ -77,6 +77,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [helpOpen, setHelpOpen] = useState(false);
   const [dailyMessageOpen, setDailyMessageOpen] = useState(false);
   const [dailyMessage, setDailyMessage] = useState('');
+  const [dailyMessageLabel, setDailyMessageLabel] = useState('MENSAGEM DE MOTIVAÇÃO');
   const [voiceAssistantOpen, setVoiceAssistantOpen] = useState(false);
   const [voiceAssistantListening, setVoiceAssistantListening] = useState(false);
   const [voiceAssistantLoading, setVoiceAssistantLoading] = useState(false);
@@ -124,7 +125,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     const storageKey = `homefin_daily_welcome_${familyId}`;
     if (localStorage.getItem(storageKey) === today) return;
 
-    const messages = [
+    const dayNumber = Number(today.replace(/-/g, ''));
+    const motivationMessages = [
       'Cada pequena atitude de hoje pode construir um futuro melhor. Sigam juntos, com carinho, planejamento e esperança.',
       'Um novo dia é uma nova oportunidade de cuidar dos sonhos e celebrar cada conquista, por menor que pareça.',
       'A força de uma família está na união. Que hoje não faltem diálogo, coragem e motivos para sorrir.',
@@ -133,8 +135,23 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       'O que vocês constroem juntos tem ainda mais valor. Continuem acreditando nos planos e cuidando uns dos outros.',
       'Nem todo progresso aparece de uma vez. Valorizem cada esforço: vocês estão construindo algo importante.'
     ];
-    const dayNumber = Number(today.replace(/-/g, ''));
-    setDailyMessage(messages[dayNumber % messages.length]);
+    const bibleMessages = [
+      { text: 'Que vocês encontrem força e coragem para cada desafio, lembrando que não precisam enfrentar tudo sozinhos.', reference: 'Deuteronômio 31:8' },
+      { text: 'Que a paz e a confiança acompanhem as decisões desta família ao longo deste dia.', reference: 'Filipenses 4:6–7' },
+      { text: 'Que o amor, a paciência e a bondade estejam presentes em cada atitude dentro de casa.', reference: '1 Coríntios 13:4–7' },
+      { text: 'Confiem seus planos a Deus e sigam com dedicação, sabedoria e esperança.', reference: 'Provérbios 16:3' },
+      { text: 'Que nunca faltem gratidão pelo que já conquistaram e fé para continuar caminhando.', reference: 'Salmos 37:5' },
+      { text: 'Mesmo nos dias difíceis, renovem as forças e continuem caminhando com esperança.', reference: 'Isaías 40:31' },
+      { text: 'Que a união e a paz sejam cultivadas todos os dias nesta família.', reference: 'Colossenses 3:14–15' }
+    ];
+    if (dayNumber % 2 === 0) {
+      const verse = bibleMessages[Math.floor(dayNumber / 2) % bibleMessages.length];
+      setDailyMessage(`${verse.text} — ${verse.reference}`);
+      setDailyMessageLabel('MENSAGEM BÍBLICA DO DIA');
+    } else {
+      setDailyMessage(motivationMessages[dayNumber % motivationMessages.length]);
+      setDailyMessageLabel('MENSAGEM DE MOTIVAÇÃO');
+    }
     setDailyMessageOpen(true);
   }, []);
 
@@ -535,7 +552,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 
               </div>
               
-              <p className="homefin-welcome-line mb-3 text-base font-bold tracking-wide text-white">UM NOVO DIA PARA VOCÊS</p>
+              <p className="homefin-welcome-line mb-3 text-base font-bold tracking-wide text-white">{dailyMessageLabel}</p>
               <h2 id="homefin-daily-title" className="homefin-welcome-title mb-5 text-4xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,.35)] sm:text-5xl">Bom dia, {houseName && houseName !== 'Carregando...' ? houseName : 'família'}! <span aria-hidden="true" className="inline-block homefin-welcome-sun">☀️</span></h2>
               <p className="homefin-welcome-copy text-lg font-medium leading-[1.75] text-white sm:text-xl">{dailyMessage}</p>
               <p className="homefin-welcome-footer mt-7 text-base font-bold leading-relaxed text-white sm:text-lg">Um dia de cada vez. Uma conquista de cada vez. 💙</p>
@@ -545,10 +562,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           <style>{`
             .homefin-welcome-scene{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,rgba(14,116,255,.42),transparent 52%),rgba(2,8,25,.82);backdrop-filter:blur(16px)}
             .homefin-welcome-stars{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-            .homefin-welcome-stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c9edff;box-shadow:0 0 8px 3px rgba(96,190,255,.55);animation:homefinStarFloat 5s ease-in-out infinite alternate}
+            .homefin-welcome-stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c9edff;box-shadow:0 0 8px 3px rgba(96,190,255,.75);animation:homefinStarFloat 5s ease-in-out infinite alternate}
             .homefin-welcome-aura{position:absolute;width:min(70vw,620px);aspect-ratio:1;border-radius:50%;filter:blur(65px);opacity:.25;pointer-events:none;animation:homefinAura 9s ease-in-out infinite alternate}
             .homefin-welcome-aura-one{background:#168bff;top:8%;left:5%}.homefin-welcome-aura-two{background:#06b6d4;right:3%;bottom:0;animation-delay:-4s}
-            .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(4,24,61,.96),rgba(8,66,139,.88) 52%,rgba(4,38,91,.92));box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinWelcomeEntrance 1.05s cubic-bezier(.16,1,.3,1) both}
+            .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(4,24,61,.96),rgba(8,66,139,.88) 52%,rgba(4,38,91,.92));background-size:180% 180%;box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinWelcomeEntrance 1.05s cubic-bezier(.16,1,.3,1) both,homefinCardFloat 6s ease-in-out 1.1s infinite,homefinCardBluePulse 3.5s ease-in-out 1.1s infinite,homefinBlueGradient 9s ease-in-out infinite}
             .homefin-welcome-shine{position:absolute;inset:-60% auto -60% -75%;width:48%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:homefinShine 5.5s ease-in-out 1s infinite}
                         .homefin-welcome-pulse{animation:homefinGlow 5s ease-in-out infinite alternate}
                         .homefin-welcome-sun{animation:homefinSunTurn 12s linear infinite}
@@ -557,7 +574,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             .homefin-welcome-footer{animation:homefinTextReveal .8s .58s both}
             .homefin-welcome-button{animation:homefinButtonIn .8s .72s both;transition:transform .25s,box-shadow .25s}
             .homefin-welcome-button:hover{box-shadow:0 12px 38px rgba(125,190,255,.28)}
-            @keyframes homefinWelcomeEntrance{0%{opacity:0;transform:translateY(55px) scale(.86);filter:blur(14px)}65%{opacity:1;transform:translateY(-5px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+            @keyframes homefinCardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}\n            @keyframes homefinCardBluePulse{0%,100%{box-shadow:0 0 0 1px rgba(56,189,248,.45),0 0 18px 3px rgba(14,165,233,.5),0 0 48px 10px rgba(37,99,235,.32),0 28px 100px rgba(2,8,23,.65)}50%{box-shadow:0 0 0 2px rgba(125,211,252,.9),0 0 28px 7px rgba(14,165,233,.85),0 0 70px 18px rgba(37,99,235,.55),0 28px 100px rgba(2,8,23,.65)}}\n            @keyframes homefinBlueGradient{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}\n            @keyframes homefinWelcomeEntrance{0%{opacity:0;transform:translateY(55px) scale(.86);filter:blur(14px)}65%{opacity:1;transform:translateY(-5px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
             @keyframes homefinStarFloat{from{opacity:.15;transform:translate3d(0,10px,0) scale(.7)}to{opacity:.95;transform:translate3d(8px,-18px,0) scale(1.5)}}
             @keyframes homefinAura{from{transform:translate3d(-3%,2%,0) scale(.88)}to{transform:translate3d(5%,-4%,0) scale(1.12)}}
             @keyframes homefinShine{0%,15%{left:-75%}55%,100%{left:140%}}
