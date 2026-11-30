@@ -516,28 +516,64 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       )}
 
       {dailyMessageOpen && (
-        <div className="fixed inset-0 z-[160] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-md print:hidden">
+        <div className="homefin-welcome-scene fixed inset-0 z-[160] flex items-center justify-center overflow-hidden p-4 print:hidden">
+          <div className="homefin-welcome-stars" aria-hidden="true">
+            {Array.from({ length: 18 }, (_, i) => <i key={i} style={{ left: `${(i * 37 + 9) % 100}%`, top: `${(i * 53 + 7) % 100}%`, animationDelay: `${(i % 7) * -.65}s`, animationDuration: `${4 + (i % 5)}s` }} />)}
+          </div>
+          <div className="homefin-welcome-aura homefin-welcome-aura-one" aria-hidden="true" />
+          <div className="homefin-welcome-aura homefin-welcome-aura-two" aria-hidden="true" />
           <section role="dialog" aria-modal="true" aria-labelledby="homefin-daily-title"
-            className="homefin-daily-welcome relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-white/35 bg-white/15 p-6 text-white shadow-[0_28px_100px_rgba(2,8,23,.55)] backdrop-blur-2xl sm:p-8">
-            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-cyan-300/25 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-20 -left-12 h-52 w-52 rounded-full bg-violet-400/25 blur-3xl" />
-            <div className="relative">
+            className="homefin-daily-welcome relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-white/40 p-6 text-white shadow-[0_28px_100px_rgba(2,8,23,.65)] backdrop-blur-2xl sm:p-8">
+            <div className="homefin-welcome-shine" aria-hidden="true" />
+            <div className="homefin-welcome-orbit homefin-welcome-orbit-one" aria-hidden="true" />
+            <div className="homefin-welcome-orbit homefin-welcome-orbit-two" aria-hidden="true" />
+            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-cyan-300/30 blur-3xl homefin-welcome-pulse" />
+            <div className="pointer-events-none absolute -bottom-20 -left-12 h-52 w-52 rounded-full bg-violet-400/30 blur-3xl homefin-welcome-pulse" />
+            <div className="relative z-10">
               <div className="mb-6 flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold tracking-widest text-blue-50"><Sun size={15}/> MENSAGEM DO DIA</span>
-                <Heart size={21} className="text-pink-200"/>
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-bold tracking-widest text-blue-50 shadow-lg backdrop-blur-xl"><Sun size={15} className="homefin-welcome-sun"/> MENSAGEM DO DIA</span>
+                <Heart size={22} className="homefin-welcome-heart text-pink-200"/>
               </div>
-              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/30 bg-white/15 shadow-lg backdrop-blur-xl"><Sparkles size={32}/></div>
-              <p className="mb-2 text-sm font-medium text-blue-100">Um novo dia para vocês</p>
-              <h2 id="homefin-daily-title" className="mb-4 text-3xl font-black leading-tight sm:text-4xl">Bom dia, {houseName && houseName !== 'Carregando...' ? houseName : 'família'}! <span aria-hidden="true">☀️</span></h2>
-              <p className="text-base leading-relaxed text-white/95 sm:text-lg">{dailyMessage}</p>
-              <p className="mt-6 text-sm font-semibold text-blue-100">Um dia de cada vez. Uma conquista de cada vez. 💙</p>
-              <button type="button" onClick={closeDailyMessage} className="mt-8 w-full rounded-2xl border border-white/35 bg-white/90 px-5 py-4 text-base font-extrabold text-blue-900 shadow-[0_8px_30px_rgba(255,255,255,.18)] transition hover:-translate-y-0.5 hover:bg-white active:scale-[.98]">Começar meu dia</button>
+              <div className="homefin-welcome-icon mb-5 flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl border border-white/35 bg-gradient-to-br from-white/30 to-white/5 shadow-[0_8px_35px_rgba(96,165,250,.35)] backdrop-blur-xl"><Sparkles size={36}/></div>
+              <p className="homefin-welcome-line mb-2 text-sm font-semibold tracking-wide text-blue-100">Um novo dia para vocês</p>
+              <h2 id="homefin-daily-title" className="homefin-welcome-title mb-4 text-3xl font-black leading-tight sm:text-4xl">Bom dia, {houseName && houseName !== 'Carregando...' ? houseName : 'família'}! <span aria-hidden="true" className="inline-block homefin-welcome-sun">☀️</span></h2>
+              <p className="homefin-welcome-copy text-base leading-relaxed text-white/95 sm:text-lg">{dailyMessage}</p>
+              <p className="homefin-welcome-footer mt-6 text-sm font-semibold text-blue-100">Um dia de cada vez. Uma conquista de cada vez. 💙</p>
+              <button type="button" onClick={closeDailyMessage} className="homefin-welcome-button mt-8 w-full rounded-2xl border border-white/50 bg-white/90 px-5 py-4 text-base font-extrabold text-blue-950 shadow-[0_8px_35px_rgba(255,255,255,.2)] transition hover:-translate-y-1 hover:bg-white active:scale-[.98]">Começar meu dia <span className="ml-1 inline-block">→</span></button>
             </div>
           </section>
           <style>{`
-            @keyframes homefinWelcomeIn {0%{opacity:0;transform:translateY(26px) scale(.94);filter:blur(8px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
-            .homefin-daily-welcome{animation:homefinWelcomeIn .72s cubic-bezier(.2,.8,.2,1) both;background:linear-gradient(135deg,rgba(9,35,78,.91),rgba(31,65,130,.76),rgba(78,45,130,.68))}
-            @media(prefers-reduced-motion:reduce){.homefin-daily-welcome{animation:none}}
+            .homefin-welcome-scene{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,rgba(31,83,164,.38),transparent 52%),rgba(2,8,25,.78);backdrop-filter:blur(16px)}
+            .homefin-welcome-stars{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+            .homefin-welcome-stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c9edff;box-shadow:0 0 8px 3px rgba(96,190,255,.55);animation:homefinStarFloat 5s ease-in-out infinite alternate}
+            .homefin-welcome-aura{position:absolute;width:min(70vw,620px);aspect-ratio:1;border-radius:50%;filter:blur(65px);opacity:.25;pointer-events:none;animation:homefinAura 9s ease-in-out infinite alternate}
+            .homefin-welcome-aura-one{background:#168bff;top:8%;left:5%}.homefin-welcome-aura-two{background:#8b5cf6;right:3%;bottom:0;animation-delay:-4s}
+            .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(7,28,67,.94),rgba(24,65,132,.84) 52%,rgba(67,39,112,.86));box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinWelcomeEntrance 1.05s cubic-bezier(.16,1,.3,1) both}
+            .homefin-welcome-shine{position:absolute;inset:-60% auto -60% -75%;width:48%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:homefinShine 5.5s ease-in-out 1s infinite}
+            .homefin-welcome-orbit{position:absolute;border:1px solid rgba(190,225,255,.14);border-radius:50%;pointer-events:none}
+            .homefin-welcome-orbit-one{width:390px;height:390px;right:-230px;top:-250px;animation:homefinOrbit 18s linear infinite}
+            .homefin-welcome-orbit-two{width:300px;height:300px;left:-210px;bottom:-220px;animation:homefinOrbit 24s linear infinite reverse}
+            .homefin-welcome-pulse{animation:homefinGlow 5s ease-in-out infinite alternate}
+            .homefin-welcome-icon{animation:homefinIconFloat 4s ease-in-out infinite;box-shadow:0 0 35px rgba(96,165,250,.22)}
+            .homefin-welcome-heart{animation:homefinHeartbeat 2.4s ease-in-out infinite}
+            .homefin-welcome-sun{animation:homefinSunTurn 12s linear infinite}
+            .homefin-welcome-title{animation:homefinTextReveal .8s .2s both}
+            .homefin-welcome-copy{animation:homefinTextReveal .8s .42s both}
+            .homefin-welcome-footer{animation:homefinTextReveal .8s .58s both}
+            .homefin-welcome-button{animation:homefinButtonIn .8s .72s both;transition:transform .25s,box-shadow .25s}
+            .homefin-welcome-button:hover{box-shadow:0 12px 38px rgba(125,190,255,.28)}
+            @keyframes homefinWelcomeEntrance{0%{opacity:0;transform:translateY(55px) scale(.86);filter:blur(14px)}65%{opacity:1;transform:translateY(-5px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+            @keyframes homefinStarFloat{from{opacity:.15;transform:translate3d(0,10px,0) scale(.7)}to{opacity:.95;transform:translate3d(8px,-18px,0) scale(1.5)}}
+            @keyframes homefinAura{from{transform:translate3d(-3%,2%,0) scale(.88)}to{transform:translate3d(5%,-4%,0) scale(1.12)}}
+            @keyframes homefinShine{0%,15%{left:-75%}55%,100%{left:140%}}
+            @keyframes homefinOrbit{to{transform:rotate(360deg)}}
+            @keyframes homefinGlow{from{opacity:.45;transform:scale(.92)}to{opacity:.9;transform:scale(1.12)}}
+            @keyframes homefinIconFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+            @keyframes homefinHeartbeat{0%,100%{transform:scale(1)}12%{transform:scale(1.2)}24%{transform:scale(1)}36%{transform:scale(1.13)}}
+            @keyframes homefinSunTurn{to{transform:rotate(360deg)}}
+            @keyframes homefinTextReveal{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+            @keyframes homefinButtonIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+            @media(prefers-reduced-motion:reduce){.homefin-welcome-scene *, .homefin-welcome-scene *:before{animation:none!important;transition:none!important}}
           `}</style>
         </div>
       )}
