@@ -358,10 +358,13 @@ const Shopping: React.FC = () => {
       setRecognizingShoppingVoice(true);
       setVoiceScanMessage('Estou ouvindo... fale os produtos que deseja adicionar.');
       recognition.onresult = async (event: any) => {
+        // O navegador encerra a captura assim que entrega o resultado final.
+        // Libera o botão imediatamente; a etapa de IA continua em segundo plano.
+        setRecognizingShoppingVoice(false);
+        voiceRecognitionRef.current = null;
         const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
         if (!transcript) {
           setVoiceScanMessage('Não consegui entender. Toque no microfone e tente novamente.');
-          setRecognizingShoppingVoice(false);
           return;
         }
         setVoiceScanMessage(`Entendi: “${transcript}”. A IA está separando os produtos...`);
@@ -369,9 +372,6 @@ const Shopping: React.FC = () => {
           await addShoppingItemsFromVoice(transcript);
         } catch (error) {
           setVoiceScanMessage(error instanceof Error ? error.message : 'Falha ao interpretar a gravação.');
-        } finally {
-          setRecognizingShoppingVoice(false);
-          voiceRecognitionRef.current = null;
         }
       };
       recognition.onerror = (event: any) => {
@@ -392,9 +392,22 @@ const Shopping: React.FC = () => {
   };
 
   const stopShoppingVoice = () => {
-    voiceRecognitionRef.current?.stop?.();
+    const recognition = voiceRecognitionRef.current;
+    // abort() cancela a captura imediatamente; stop() pode aguardar uma
+    // hipótese final do navegador e dar a impressão de que o microfone continua.
+    if (recognition) {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      try {
+        recognition.abort?.();
+      } catch {
+        try { recognition.stop?.(); } catch { /* já encerrado pelo navegador */ }
+      }
+    }
+    voiceRecognitionRef.current = null;
     setRecognizingShoppingVoice(false);
-    setVoiceScanMessage('Gravação encerrada.');
+    setVoiceScanMessage('Gravação cancelada.');
   };
 
   const addQuickItem = async (name: string, emoji: string) => {
