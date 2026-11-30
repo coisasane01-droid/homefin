@@ -540,15 +540,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           <div className="homefin-welcome-stars" aria-hidden="true">
             {Array.from({ length: 18 }, (_, i) => <i key={i} style={{ left: `${(i * 37 + 9) % 100}%`, top: `${(i * 53 + 7) % 100}%`, animationDelay: `${(i % 7) * -.65}s`, animationDuration: `${4 + (i % 5)}s` }} />)}
           </div>
-          <div className="homefin-welcome-aura homefin-welcome-aura-one" aria-hidden="true" />
-          <div className="homefin-welcome-aura homefin-welcome-aura-two" aria-hidden="true" />
           <section role="dialog" aria-modal="true" aria-labelledby="homefin-daily-title"
             className="homefin-daily-welcome relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-cyan-200/80 p-7 text-white shadow-[0_0_0_1px_rgba(56,189,248,.55),0_0_18px_3px_rgba(14,165,233,.65),0_0_48px_10px_rgba(37,99,235,.42),0_28px_100px_rgba(2,8,23,.65)] backdrop-blur-2xl sm:p-9">
             <div className="homefin-welcome-shine" aria-hidden="true" />
-            <div className="homefin-welcome-orbit homefin-welcome-orbit-one" aria-hidden="true" />
-            <div className="homefin-welcome-orbit homefin-welcome-orbit-two" aria-hidden="true" />
-            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-cyan-300/30 blur-3xl homefin-welcome-pulse" />
-            <div className="pointer-events-none absolute -bottom-20 -left-12 h-52 w-52 rounded-full bg-cyan-300/30 blur-3xl homefin-welcome-pulse" />
             <div className="relative z-10">
               <div className="mb-6 flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-bold tracking-widest text-blue-50 shadow-lg backdrop-blur-xl"><Sun size={15} className="homefin-welcome-sun"/> SEU NOVO DIA</span>
@@ -563,15 +557,13 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             </div>
           </section>
           <style>{`
-            .homefin-welcome-scene{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,rgba(14,116,255,.42),transparent 52%),rgba(2,8,25,.82);backdrop-filter:blur(16px)}
+            .homefin-welcome-scene{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,rgba(14,75,170,.26),transparent 58%),rgba(2,8,25,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
             .homefin-welcome-intro-flash{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#d8f5ff;box-shadow:0 0 18px 8px #268cff,0 0 60px 28px rgba(22,103,255,.9);opacity:0;transform:translate(-50%,-50%) scale(.1);animation:homefinSplashFlash 1.15s cubic-bezier(.16,.8,.2,1) .45s both}
             .homefin-welcome-intro-line{position:absolute;left:50%;top:50%;width:100vw;height:3px;transform:translate(-50%,-50%) scaleX(.02);background:linear-gradient(90deg,transparent,#65caff 35%,#e4f8ff 50%,#65caff 65%,transparent);box-shadow:0 0 14px 4px rgba(50,145,255,.9);opacity:0;animation:homefinSplashLine 1.1s ease-out .95s both}
             .homefin-welcome-intro-frame{position:absolute;left:50%;top:50%;width:min(82vw,560px);height:min(76vh,560px);border:2px solid rgba(70,153,255,0);border-radius:34px;opacity:0;transform:translate(-50%,-50%) scale(.68);box-shadow:0 0 24px rgba(45,130,255,0);animation:homefinSplashFrame 1.3s ease-out 1.15s both}
             .homefin-welcome-stars{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-            .homefin-welcome-stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c9edff;box-shadow:0 0 8px 3px rgba(96,190,255,.75);animation:homefinStarFloat 5s ease-in-out infinite alternate}
-            .homefin-welcome-aura{position:absolute;width:min(70vw,620px);aspect-ratio:1;border-radius:50%;filter:blur(65px);opacity:.25;pointer-events:none;animation:homefinAura 9s ease-in-out infinite alternate}
-            .homefin-welcome-aura-one{background:#168bff;top:8%;left:5%}.homefin-welcome-aura-two{background:#06b6d4;right:3%;bottom:0;animation-delay:-4s}
-            .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(4,24,61,.96),rgba(8,66,139,.88) 52%,rgba(4,38,91,.92));background-size:180% 180%;box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinSplashCardReveal 1.1s cubic-bezier(.18,.85,.25,1) 1.45s both,homefinCardFloat 6s ease-in-out 2.6s infinite,homefinCardBluePulse 3.5s ease-in-out 2.6s infinite,homefinBlueGradient 9s ease-in-out infinite}
+            .homefin-welcome-stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#c9edff;box-shadow:0 0 8px 3px rgba(96,190,255,.75);animation:homefinStarFloat 5s ease-in-out infinite alternate;will-change:transform,opacity}
+                        .homefin-daily-welcome{isolation:isolate;background:linear-gradient(135deg,rgba(4,24,61,.96),rgba(8,66,139,.88) 52%,rgba(4,38,91,.92));background-size:180% 180%;box-shadow:0 28px 100px rgba(2,8,23,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:homefinSplashCardReveal 1.1s cubic-bezier(.18,.85,.25,1) 1.45s both,homefinCardFloat 6s ease-in-out 2.6s infinite,homefinCardBluePulse 3.5s ease-in-out 2.6s infinite,homefinBlueGradient 9s ease-in-out infinite}
             .homefin-welcome-shine{position:absolute;inset:-60% auto -60% -75%;width:48%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);animation:homefinShine 5.5s ease-in-out 1s infinite}
                         .homefin-welcome-pulse{animation:homefinGlow 5s ease-in-out infinite alternate}
                         .homefin-welcome-sun{animation:homefinSunTurn 12s linear infinite}
@@ -595,7 +587,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                         @keyframes homefinSunTurn{to{transform:rotate(360deg)}}
             @keyframes homefinTextReveal{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
             @keyframes homefinButtonIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
-            @media(prefers-reduced-motion:reduce){.homefin-welcome-scene *, .homefin-welcome-scene *:before{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;filter:none!important}}
           `}</style>
         </div>
       )}
