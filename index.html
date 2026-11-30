@@ -124,6 +124,7 @@
             if (closed) return;
             closed = true;
             overlay.style.opacity = '0';
+            window.dispatchEvent(new Event('homefin:splash-complete'));
             window.setTimeout(function () { overlay.remove(); }, 380);
           };
           overlay.addEventListener('click', closeSplash, { once: true });
