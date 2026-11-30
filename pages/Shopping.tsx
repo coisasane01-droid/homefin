@@ -330,9 +330,9 @@ const Shopping: React.FC = () => {
     if (!products.length) throw new Error('Não identifiquei produtos na fala. Tente novamente.');
 
     const normalize = (value: string) => value
-      .replace(/^\\p{Extended_Pictographic}\\s*/u, '')
-      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-      .trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
+      .replace(/^\p{Extended_Pictographic}\s*/u, '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
     const existing = new Set(items.filter(item => !item.checked).map(item => normalize(item.name)));
     const unique = [...new Map(products
       .map((product: any) => typeof product?.name === 'string' ? product.name.trim().slice(0, 120) : '')
