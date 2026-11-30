@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { db } from '../services/db';
 import { ShoppingItem, Bill, KnownProduct } from '../types';
 import { formatCurrency, generateId } from '../utils';
-import { Plus, Trash2, ShoppingCart, ArrowRight, Edit2, CheckCircle2, Circle, X, Save, Sparkles, Clock, RefreshCw, Flame, Check, Info, Calendar, Bell, Camera, Loader2 } from 'lucide-react';
+import { Plus, Trash2, ShoppingCart, ArrowRight, Edit2, CheckCircle2, Circle, X, Save, Sparkles, Clock, RefreshCw, Flame, Check, Info, Calendar, Bell, Camera, Loader2, Mic, MicOff } from 'lucide-react';
 import { getFamilySessionToken } from '../services/familyAuth';
 import { homefinApiUrl } from '../services/nativeApi';
 
@@ -52,6 +52,8 @@ const Shopping: React.FC = () => {
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [recognizingShoppingPhoto, setRecognizingShoppingPhoto] = useState(false);
   const [photoScanMessage, setPhotoScanMessage] = useState('');
+  const [recognizingShoppingVoice, setRecognizingShoppingVoice] = useState(false);
+  const [voiceScanMessage, setVoiceScanMessage] = useState('');
   const [suggestions, setSuggestions] = useState<{
     restock: KnownProduct[];
     frequent: KnownProduct[];
@@ -60,6 +62,7 @@ const Shopping: React.FC = () => {
   
   const inputRef = useRef<HTMLInputElement>(null);
   const shoppingPhotoInputRef = useRef<HTMLInputElement>(null);
+  const voiceRecognitionRef = useRef<any>(null);
 
   useEffect(() => {
     loadItems();
@@ -307,6 +310,93 @@ const Shopping: React.FC = () => {
     }
   };
 
+  const addShoppingItemsFromVoice = async (transcript: string) => {
+    const familyId = localStorage.getItem('homefin_current_family_id') || '';
+    if (!familyId || familyId === 'v1') throw new Error('Entre na sua família para usar a inclusão por voz.');
+    const token = await getFamilySessionToken(familyId);
+    if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
+    const response = await fetch(homefinApiUrl('/api/inventory-recognize'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      body: JSON.stringify({ familyId, purpose: 'shopping-voice', transcript }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'A IA não conseguiu interpretar a fala.');
+    const products = Array.isArray(result.products) ? result.products : [];
+    if (!products.length) throw new Error('Não identifiquei produtos na fala. Tente falar novamente.');
+    let added = 0;
+    for (const product of products) {
+      const productName = typeof product?.name === 'string' ? product.name.trim().slice(0, 120) : '';
+      if (!productName) continue;
+      const key = productName.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
+      const exists = items.some(item => !item.checked && item.name.replace(/^\\p{Extended_Pictographic}\\s*/u, '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR') === key);
+      if (exists) continue;
+      await db.addShoppingItem({ id: generateId(), name: withShoppingEmoji(productName), estimatedValue: 0, checked: false });
+      added++;
+    }
+    await loadItems();
+    if (!added) throw new Error('Os produtos reconhecidos já estavam na lista.');
+    showFeedback(added === 1 ? '1 produto adicionado pela voz!' : `${added} produtos adicionados pela voz!`);
+    setVoiceScanMessage('');
+  };
+
+  const startShoppingVoice = () => {
+    if (editingId || recognizingShoppingVoice) return;
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+      setVoiceScanMessage('Este navegador não oferece gravação por voz. Use o Chrome atualizado ou digite o item.');
+      return;
+    }
+    try {
+      const recognition = new SpeechRecognitionAPI();
+      voiceRecognitionRef.current = recognition;
+      recognition.lang = 'pt-BR';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      setRecognizingShoppingVoice(true);
+      setVoiceScanMessage('Estou ouvindo... fale os produtos que deseja adicionar.');
+      recognition.onresult = async (event: any) => {
+        const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
+        if (!transcript) {
+          setVoiceScanMessage('Não consegui entender. Toque no microfone e tente novamente.');
+          setRecognizingShoppingVoice(false);
+          return;
+        }
+        setVoiceScanMessage(`Entendi: “${transcript}”. A IA está separando os produtos...`);
+        try {
+          await addShoppingItemsFromVoice(transcript);
+        } catch (error) {
+          setVoiceScanMessage(error instanceof Error ? error.message : 'Falha ao interpretar a gravação.');
+        } finally {
+          setRecognizingShoppingVoice(false);
+          voiceRecognitionRef.current = null;
+        }
+      };
+      recognition.onerror = (event: any) => {
+        setRecognizingShoppingVoice(false);
+        setVoiceScanMessage(event.error === 'not-allowed'
+          ? 'Permita o acesso ao microfone nas configurações do navegador.'
+          : 'Não foi possível gravar. Verifique o microfone e tente novamente.');
+        voiceRecognitionRef.current = null;
+      };
+      recognition.onend = () => {
+        setRecognizingShoppingVoice(false);
+      };
+      recognition.start();
+    } catch {
+      setRecognizingShoppingVoice(false);
+      setVoiceScanMessage('Não foi possível iniciar o microfone. Verifique a permissão.');
+    }
+  };
+
+  const stopShoppingVoice = () => {
+    voiceRecognitionRef.current?.stop?.();
+    setRecognizingShoppingVoice(false);
+    setVoiceScanMessage('Gravação encerrada.');
+  };
+
   const addQuickItem = async (name: string, emoji: string) => {
     if (navigator.vibrate) navigator.vibrate(10);
     const fullName = `${emoji} ${name}`;
@@ -469,6 +559,16 @@ const Shopping: React.FC = () => {
                     }`}
                 />
             </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+                <button type="button" onClick={recognizingShoppingVoice ? stopShoppingVoice : startShoppingVoice}
+                  disabled={Boolean(editingId) || recognizingShoppingPhoto}
+                  className={`inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-bold transition-colors ${recognizingShoppingVoice ? 'border-red-300 bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300' : 'border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-900/20 dark:text-violet-300'} disabled:cursor-not-allowed disabled:opacity-50`}>
+                  {recognizingShoppingVoice ? <MicOff size={18} /> : <Mic size={18} />}
+                  {recognizingShoppingVoice ? 'Parar gravação' : '🎙️ Adicionar por voz com IA'}
+                </button>
+                <span className="self-center text-xs text-gray-500 dark:text-gray-400">Fale vários produtos de uma vez; a IA separa os itens.</span>
+            </div>
+            {voiceScanMessage && <p className={`text-sm ${voiceScanMessage.includes('adicionados') ? 'text-emerald-600' : 'text-violet-600 dark:text-violet-300'}`} role="status">{voiceScanMessage}</p>}
             <div className="flex flex-col sm:flex-row gap-2">
                 <label className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-bold transition-colors ${recognizingShoppingPhoto || editingId ? 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400 dark:border-gray-700 dark:bg-gray-800' : 'border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100 dark:border-primary-800 dark:bg-primary-900/20 dark:text-primary-300'}`}>
                     {recognizingShoppingPhoto ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
