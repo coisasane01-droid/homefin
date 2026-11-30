@@ -77,7 +77,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [helpOpen, setHelpOpen] = useState(false);
   const [dailyMessageOpen, setDailyMessageOpen] = useState(false);
   const [dailyMessage, setDailyMessage] = useState('');
-  const [dailyMessageLabel, setDailyMessageLabel] = useState('MENSAGEM DE MOTIVAÇÃO');
+  const [dailyMessageLabel, setDailyMessageLabel] = useState('MENSAGEM DO DIA');
+  const [dailyGreeting, setDailyGreeting] = useState('Bom dia');
   const [voiceAssistantOpen, setVoiceAssistantOpen] = useState(false);
   const [voiceAssistantListening, setVoiceAssistantListening] = useState(false);
   const [voiceAssistantLoading, setVoiceAssistantLoading] = useState(false);
@@ -122,6 +123,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     const today = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
     }).format(new Date());
+    const localHour = Number(new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23'
+    }).format(new Date()));
+    setDailyGreeting(localHour >= 5 && localHour < 12 ? 'Bom dia' : localHour >= 12 && localHour < 18 ? 'Boa tarde' : 'Boa noite');
     const storageKey = `homefin_daily_welcome_${familyId}`;
     if (localStorage.getItem(storageKey) === today) return;
 
@@ -550,7 +555,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               </div>
               
               <p className="homefin-welcome-line mb-3 text-base font-bold tracking-wide text-white">{dailyMessageLabel}</p>
-              <h2 id="homefin-daily-title" className="homefin-welcome-title mb-5 text-4xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,.35)] sm:text-5xl">Bom dia, {houseName && houseName !== 'Carregando...' ? houseName : 'família'}! <span aria-hidden="true" className="inline-block homefin-welcome-sun">☀️</span></h2>
+              <h2 id="homefin-daily-title" className="homefin-welcome-title mb-5 text-4xl font-black leading-tight tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,.35)] sm:text-5xl">{dailyGreeting}, {houseName && houseName !== 'Carregando...' ? houseName : 'família'}! <span aria-hidden="true" className="inline-block homefin-welcome-sun">☀️</span></h2>
               <p className="homefin-welcome-copy text-lg font-medium leading-[1.75] text-white sm:text-xl">{dailyMessage}</p>
               <p className="homefin-welcome-footer mt-7 text-base font-bold leading-relaxed text-white sm:text-lg">Um dia de cada vez. Uma conquista de cada vez. 💙</p>
               <button type="button" onClick={closeDailyMessage} className="homefin-welcome-button mt-8 w-full rounded-2xl border border-white/50 bg-white/90 px-5 py-4 text-base font-extrabold text-blue-950 shadow-[0_8px_35px_rgba(255,255,255,.2)] transition hover:-translate-y-1 hover:bg-white active:scale-[.98]">Começar meu dia <span className="ml-1 inline-block">→</span></button>
