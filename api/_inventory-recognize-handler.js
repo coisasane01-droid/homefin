@@ -60,11 +60,13 @@ export default async function handler(req, res) {
       const response = await ai.models.generateContent({
         model: 'gemini-3-flash-preview',
         contents: [
-          'Interprete a transcrição em português do Brasil de uma pessoa ditando uma lista de compras.',
-          'Separe todos os produtos mencionados em itens distintos, mantendo quantidades, pesos, volumes, marcas e detalhes ditados junto ao respectivo produto.',
-          'Ignore comandos como adicionar, colocar na lista, por favor e conectivos que não sejam produtos.',
-          'Não invente produtos. Corrija erros evidentes de reconhecimento de fala somente quando o contexto for inequívoco.',
-          'Retorne nomes curtos, um produto por item. Transcrição: ' + transcript.trim()
+          'Você recebe a transcrição automática de voz de uma lista de compras em português brasileiro. Sua tarefa é extrair CADA produto como um item separado.',
+          'MUITO IMPORTANTE: a transcrição pode vir sem vírgulas, sem pontuação e sem pausas. Não junte palavras que sejam produtos diferentes em um único item.',
+          'Exemplo obrigatório: “caneta macarrão ovo leite” deve virar quatro itens: “Caneta”, “Macarrão”, “Ovo” e “Leite”. “arroz feijão óleo açúcar” deve virar quatro itens.',
+          'Mantenha juntos apenas termos que descrevem o mesmo produto, como “leite integral”, “macarrão de ovos”, “arroz parboilizado”, “papel higiênico”.',
+          'Mantenha quantidades, pesos, volumes, marcas e detalhes com o produto correspondente, sem transformar quantidade em produto.',
+          'Ignore comandos como adicionar, colocar na lista, por favor e conectivos. Não invente itens e não descarte nenhum produto citado.',
+          'Retorne nomes curtos e naturais, um produto por item. Transcrição recebida: ' + transcript.trim()
         ].join(' '),
         config: {
           responseMimeType: 'application/json',
