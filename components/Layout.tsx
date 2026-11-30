@@ -9,10 +9,14 @@ import {
   Cloud,
   CloudOff,
   BookOpen,
+  Mic,
+  MicOff,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { db } from '../services/db';
 import { saasDb } from '../services/saasDb';
-import { clearFamilySession, familyAuthRequest } from '../services/familyAuth';
+import { clearFamilySession, familyAuthRequest, getFamilySessionToken } from '../services/familyAuth';
 import { showNotification } from '../services/utils/notifications';
 import QuickMenu from './QuickMenu';
 import { DEFAULT_QUICK_MENU, normalizeQuickMenu } from './quickMenuConfig';
@@ -69,6 +73,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { t } = useTranslation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [voiceAssistantOpen, setVoiceAssistantOpen] = useState(false);
+  const [voiceAssistantListening, setVoiceAssistantListening] = useState(false);
+  const [voiceAssistantLoading, setVoiceAssistantLoading] = useState(false);
+  const [voiceAssistantMessage, setVoiceAssistantMessage] = useState('');
+  const voiceAssistantRecognition = React.useRef<any>(null);
+
   const location = useLocation();
   const navigate = useNavigate();
   const currentPageKey = location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || 'dashboard';
@@ -163,6 +173,136 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     document.documentElement.style.setProperty('--primary-500', colorHex);
     document.documentElement.style.setProperty('--primary-600', colorHex);
     document.documentElement.style.setProperty('--primary-700', colorHex);
+  };
+
+
+  const applyVoiceAssistantTranscript = async (transcript: string) => {
+    const familyId = localStorage.getItem('homefin_current_family_id') || '';
+    if (!familyId || familyId === 'v1') throw new Error('Entre na sua família para usar o assistente.');
+    const token = await getFamilySessionToken(familyId);
+    if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
+
+    const controls = Array.from(document.querySelectorAll< HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement >(
+      'main input:not([type="hidden"]):not([type="file"]):not([disabled]), main textarea:not([disabled]), main select:not([disabled])'
+    )).filter(el => el.getClientRects().length > 0 && !el.readOnly);
+    if (!controls.length) throw new Error('Abra primeiro o formulário que deseja preencher e depois fale o que quer cadastrar.');
+
+    const fields = controls.map((el, index) => {
+      const id = `field_${index}`;
+      const label = el.labels?.[0]?.innerText?.trim()
+        || el.getAttribute('aria-label')
+        || el.getAttribute('placeholder')
+        || el.name
+        || el.id
+        || `Campo ${index + 1}`;
+      const options = el instanceof HTMLSelectElement
+        ? Array.from(el.options).map(option => option.text.trim()).filter(Boolean).slice(0, 30)
+        : undefined;
+      return { id, label: label.slice(0, 100), type: el.type || el.tagName.toLowerCase(), options };
+    });
+
+    setVoiceAssistantLoading(true);
+    setVoiceAssistantMessage('A IA está entendendo seu pedido e preenchendo o formulário...');
+    const response = await fetch('/api/inventory-recognize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      body: JSON.stringify({
+        familyId,
+        purpose: 'form-assistant',
+        transcript,
+        page: currentPageKey,
+        fields
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'Não consegui interpretar esse cadastro.');
+    const values = Array.isArray(result.values) ? result.values : [];
+    let filled = 0;
+    values.forEach((item: any) => {
+      const match = /^field_(\\d+)$/.exec(String(item?.id || ''));
+      if (!match || typeof item.value !== 'string') return;
+      const el = controls[Number(match[1])];
+      if (!el || el.disabled || el.readOnly) return;
+      const value = item.value.slice(0, 500);
+      if (el instanceof HTMLSelectElement) {
+        const option = Array.from(el.options).find(opt =>
+          opt.value.toLocaleLowerCase('pt-BR') === value.toLocaleLowerCase('pt-BR')
+          || opt.text.trim().toLocaleLowerCase('pt-BR') === value.toLocaleLowerCase('pt-BR')
+        );
+        if (!option) return;
+        el.value = option.value;
+      } else {
+        const prototype = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+        setter?.call(el, value);
+      }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      filled++;
+    });
+    if (!filled) throw new Error('Não encontrei campos compatíveis para preencher. Confira se o formulário está aberto.');
+    setVoiceAssistantMessage(`Preenchi ${filled} campo(s). Confira os dados e salve quando estiver tudo certo.`);
+  };
+
+  const startVoiceAssistant = () => {
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+      setVoiceAssistantMessage('Seu navegador não oferece reconhecimento de voz. Use Chrome ou Edge atualizado.');
+      setVoiceAssistantOpen(true);
+      return;
+    }
+    try {
+      const recognition = new SpeechRecognitionAPI();
+      voiceAssistantRecognition.current = recognition;
+      recognition.lang = 'pt-BR';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      setVoiceAssistantOpen(true);
+      setVoiceAssistantListening(true);
+      setVoiceAssistantMessage('Estou ouvindo. Diga o que deseja cadastrar...');
+      recognition.onresult = async (event: any) => {
+        const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
+        setVoiceAssistantListening(false);
+        voiceAssistantRecognition.current = null;
+        if (!transcript) {
+          setVoiceAssistantMessage('Não consegui entender. Tente falar novamente.');
+          return;
+        }
+        setVoiceAssistantMessage(`Entendi: “${transcript}”.`);
+        try {
+          await applyVoiceAssistantTranscript(transcript);
+        } catch (error) {
+          setVoiceAssistantMessage(error instanceof Error ? error.message : 'Não foi possível preencher o formulário.');
+        } finally {
+          setVoiceAssistantLoading(false);
+        }
+      };
+      recognition.onerror = (event: any) => {
+        setVoiceAssistantListening(false);
+        voiceAssistantRecognition.current = null;
+        setVoiceAssistantMessage(event.error === 'not-allowed' ? 'Permita o acesso ao microfone nas configurações do navegador.' : 'Falha no microfone. Tente novamente.');
+      };
+      recognition.onend = () => setVoiceAssistantListening(false);
+      recognition.start();
+    } catch {
+      setVoiceAssistantListening(false);
+      setVoiceAssistantMessage('Não foi possível iniciar o microfone.');
+      setVoiceAssistantOpen(true);
+    }
+  };
+
+  const stopVoiceAssistant = () => {
+    const recognition = voiceAssistantRecognition.current;
+    if (recognition) {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      try { recognition.abort?.(); } catch { try { recognition.stop?.(); } catch { /* already stopped */ } }
+    }
+    voiceAssistantRecognition.current = null;
+    setVoiceAssistantListening(false);
+    setVoiceAssistantMessage('Gravação cancelada.');
   };
 
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
@@ -335,6 +475,38 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           className="fixed inset-0 bg-slate-950/35 backdrop-blur-sm z-45 md:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
+      )}
+
+      <div className="fixed bottom-24 right-4 z-[110] print:hidden md:bottom-6 md:right-6">
+        <button type="button" onClick={startVoiceAssistant} aria-label="Assistente de voz com IA"
+          className="flex h-14 items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-blue-600 px-5 text-white shadow-xl shadow-blue-900/25 ring-2 ring-white/80 transition hover:scale-105 active:scale-95">
+          <Mic size={21} /><span className="text-sm font-bold">Falar com IA</span>
+        </button>
+      </div>
+      {voiceAssistantOpen && (
+        <div className="fixed inset-0 z-[130] flex items-end justify-center bg-slate-950/55 p-3 backdrop-blur-sm sm:items-center print:hidden"
+          onMouseDown={event => { if (event.target === event.currentTarget && !voiceAssistantListening && !voiceAssistantLoading) setVoiceAssistantOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-label="Assistente de voz HomeFin"
+            className="w-full max-w-md rounded-3xl border border-violet-200/60 bg-white p-5 shadow-2xl dark:border-violet-300/15 dark:bg-slate-900">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2"><span className="rounded-xl bg-violet-100 p-2 text-violet-700 dark:bg-violet-400/15 dark:text-violet-200"><Sparkles size={20}/></span><div><h2 className="font-bold text-slate-900 dark:text-white">Assistente HomeFin</h2><p className="text-xs text-slate-500 dark:text-slate-400">Preenchimento por voz com IA</p></div></div>
+              <button type="button" onClick={() => { if (voiceAssistantListening) stopVoiceAssistant(); setVoiceAssistantOpen(false); }} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Fechar">✕</button>
+            </div>
+            <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">Abra o formulário desejado e diga, por exemplo: “Cadastrar uma conta de luz de 180 reais para amanhã”. A IA preencherá os campos disponíveis. Você confere e salva.</p>
+            <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200" role="status">
+              {voiceAssistantMessage || 'Toque em começar e fale naturalmente.'}
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={voiceAssistantListening ? stopVoiceAssistant : startVoiceAssistant} disabled={voiceAssistantLoading}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 font-semibold text-white disabled:opacity-50">
+                {voiceAssistantLoading ? <Loader2 size={18} className="animate-spin"/> : voiceAssistantListening ? <MicOff size={18}/> : <Mic size={18}/>}
+                {voiceAssistantLoading ? 'Preenchendo...' : voiceAssistantListening ? 'Parar gravação' : 'Começar a falar'}
+              </button>
+              <button type="button" onClick={() => setVoiceAssistantOpen(false)} disabled={voiceAssistantListening || voiceAssistantLoading}
+                className="rounded-xl border border-slate-200 px-4 py-3 font-semibold text-slate-600 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300">Fechar</button>
+            </div>
+          </section>
+        </div>
       )}
       <QuickMenu
         enabled={quickMenu.enabled}
