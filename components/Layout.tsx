@@ -574,7 +574,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             .homefin-welcome-footer{animation:homefinTextReveal .8s .58s both}
             .homefin-welcome-button{animation:homefinButtonIn .8s .72s both;transition:transform .25s,box-shadow .25s}
             .homefin-welcome-button:hover{box-shadow:0 12px 38px rgba(125,190,255,.28)}
-            @keyframes homefinCardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}\n            @keyframes homefinCardBluePulse{0%,100%{box-shadow:0 0 0 1px rgba(56,189,248,.45),0 0 18px 3px rgba(14,165,233,.5),0 0 48px 10px rgba(37,99,235,.32),0 28px 100px rgba(2,8,23,.65)}50%{box-shadow:0 0 0 2px rgba(125,211,252,.9),0 0 28px 7px rgba(14,165,233,.85),0 0 70px 18px rgba(37,99,235,.55),0 28px 100px rgba(2,8,23,.65)}}\n            @keyframes homefinBlueGradient{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}\n            @keyframes homefinWelcomeEntrance{0%{opacity:0;transform:translateY(55px) scale(.86);filter:blur(14px)}65%{opacity:1;transform:translateY(-5px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+            @keyframes homefinCardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+            @keyframes homefinCardBluePulse{0%,100%{box-shadow:0 0 0 1px rgba(56,189,248,.45),0 0 18px 3px rgba(14,165,233,.5),0 0 48px 10px rgba(37,99,235,.32),0 28px 100px rgba(2,8,23,.65)}50%{box-shadow:0 0 0 2px rgba(125,211,252,.9),0 0 28px 7px rgba(14,165,233,.85),0 0 70px 18px rgba(37,99,235,.55),0 28px 100px rgba(2,8,23,.65)}}
+            @keyframes homefinBlueGradient{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+            @keyframes homefinWelcomeEntrance{0%{opacity:0;transform:translateY(55px) scale(.86);filter:blur(14px)}65%{opacity:1;transform:translateY(-5px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
             @keyframes homefinStarFloat{from{opacity:.15;transform:translate3d(0,10px,0) scale(.7)}to{opacity:.95;transform:translate3d(8px,-18px,0) scale(1.5)}}
             @keyframes homefinAura{from{transform:translate3d(-3%,2%,0) scale(.88)}to{transform:translate3d(5%,-4%,0) scale(1.12)}}
             @keyframes homefinShine{0%,15%{left:-75%}55%,100%{left:140%}}
