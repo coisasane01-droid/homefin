@@ -184,7 +184,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
     const controls = Array.from(document.querySelectorAll< HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement >(
       'main input:not([type="hidden"]):not([type="file"]):not([disabled]), main textarea:not([disabled]), main select:not([disabled])'
-    )).filter(el => el.getClientRects().length > 0 && !el.readOnly);
+    )).filter(el => el.getClientRects().length > 0 && !el.readOnly && !(el instanceof HTMLInputElement && ['checkbox', 'radio', 'submit', 'button', 'reset'].includes(el.type)));
     if (!controls.length) throw new Error('Abra primeiro o formulário que deseja preencher e depois fale o que quer cadastrar.');
 
     const fields = controls.map((el, index) => {
@@ -220,7 +220,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     const values = Array.isArray(result.values) ? result.values : [];
     let filled = 0;
     values.forEach((item: any) => {
-      const match = /^field_(\\d+)$/.exec(String(item?.id || ''));
+      const match = /^field_(\d+)$/.exec(String(item?.id || ''));
       if (!match || typeof item.value !== 'string') return;
       const el = controls[Number(match[1])];
       if (!el || el.disabled || el.readOnly) return;
