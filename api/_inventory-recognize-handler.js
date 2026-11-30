@@ -25,7 +25,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Finalidade de reconhecimento inválida.' });
   }
 
-  if (
+  if (purpose === 'shopping-voice') {
+    if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 2000) {
+      return res.status(400).json({ error: 'Fala vazia ou muito longa. Grave novamente.' });
+    }
+  } else if (
     typeof imageBase64 !== 'string' ||
     imageBase64.length > 4_200_000 ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64) ||
@@ -51,6 +55,44 @@ export default async function handler(req, res) {
     }
 
     const isShopping = purpose === 'shopping';
+    if (purpose === 'shopping-voice') {
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-flash-preview',
+        contents: [
+          'Interprete a transcrição em português do Brasil de uma pessoa ditando uma lista de compras.',
+          'Separe todos os produtos mencionados em itens distintos, mantendo quantidades, pesos, volumes, marcas e detalhes ditados junto ao respectivo produto.',
+          'Ignore comandos como adicionar, colocar na lista, por favor e conectivos que não sejam produtos.',
+          'Não invente produtos. Corrija erros evidentes de reconhecimento de fala somente quando o contexto for inequívoco.',
+          'Retorne nomes curtos, um produto por item. Transcrição: ' + transcript.trim()
+        ].join(' '),
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              items: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: { name: { type: Type.STRING } },
+                  required: ['name']
+                }
+              }
+            },
+            required: ['items']
+          }
+        }
+      });
+      if (!response.text) return res.status(422).json({ error: 'A IA não conseguiu separar os produtos falados.' });
+      const parsed = JSON.parse(response.text);
+      const products = (Array.isArray(parsed.items) ? parsed.items : [])
+        .map(item => ({ name: typeof item?.name === 'string' ? item.name.trim().slice(0, 120) : '' }))
+        .filter(item => item.name)
+        .slice(0, 30);
+      if (!products.length) return res.status(422).json({ error: 'Não identifiquei produtos na gravação.' });
+      return res.status(200).json({ products });
+    }
     const prompt = isShopping
       ? [
           'Você identifica produtos de supermercado e itens domésticos em fotografias para uma lista de compras.',
