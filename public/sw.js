@@ -1,4 +1,4 @@
-const CACHE_NAME = 'homefin-v2';
+const CACHE_NAME = 'homefin-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -35,7 +35,7 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: String(data.body || '').slice(0, 500),
-    icon: '/pwa-192x192.png',
+    icon: '/homefin-icon-192.png?v=3',
     badge: '/pwa-192x192.png',
     data: {
       url: url.href,
