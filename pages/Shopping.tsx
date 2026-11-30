@@ -326,7 +326,7 @@ const Shopping: React.FC = () => {
 
     const normalize = (value: string) => value
       .replace(/^\p{Extended_Pictographic}\s*/u, '')
-      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
     const existing = new Set(items.filter(item => !item.checked).map(item => normalize(item.name)));
