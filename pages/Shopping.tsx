@@ -311,33 +311,38 @@ const Shopping: React.FC = () => {
   };
 
   const addShoppingItemsFromVoice = async (transcript: string) => {
-    const familyId = localStorage.getItem('homefin_current_family_id') || '';
-    if (!familyId || familyId === 'v1') throw new Error('Entre na sua família para usar a inclusão por voz.');
-    const token = await getFamilySessionToken(familyId);
-    if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
-    const response = await fetch(homefinApiUrl('/api/inventory-recognize'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-      body: JSON.stringify({ familyId, purpose: 'shopping-voice', transcript }),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'A IA não conseguiu interpretar a fala.');
-    const products = Array.isArray(result.products) ? result.products : [];
-    if (!products.length) throw new Error('Não identifiquei produtos na fala. Tente falar novamente.');
-    let added = 0;
-    for (const product of products) {
-      const productName = typeof product?.name === 'string' ? product.name.trim().slice(0, 120) : '';
-      if (!productName) continue;
-      const key = productName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-      const exists = items.some(item => !item.checked && item.name.replace(/^\p{Extended_Pictographic}\s*/u, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR') === key);
-      if (exists) continue;
-      await db.addShoppingItem({ id: generateId(), name: withShoppingEmoji(productName), estimatedValue: 0, checked: false });
-      added++;
-    }
+    // O reconhecimento de fala do navegador já entrega a transcrição em pt-BR.
+    // Separar os itens localmente evita esperar uma segunda chamada remota à IA.
+    const cleaned = transcript
+      .replace(/^(por favor[, ]*)?(adiciona|adicionar|coloca|colocar|inclui|incluir|anota|anotar)\\s+/i, '')
+      .replace(/\\b(na lista de compras|na lista|para a lista|por favor)\\b/gi, '')
+      .trim();
+    const candidates = cleaned
+      .split(/[,;\\n]+|\\s+e\\s+/i)
+      .map(value => value.trim().replace(/^[.\\s]+|[.\\s]+$/g, ''))
+      .filter(Boolean)
+      .slice(0, 30);
+    if (!candidates.length) throw new Error('Não identifiquei produtos. Fale os itens separados por “e” ou por vírgula.');
+
+    const normalize = (value: string) => value
+      .replace(/^\\p{Extended_Pictographic}\\s*/u, '')
+      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
+
+    const existing = new Set(items.filter(item => !item.checked).map(item => normalize(item.name)));
+    const unique = [...new Set(candidates.map(value => value.slice(0, 120)))];
+    const toAdd = unique.filter(name => !existing.has(normalize(name)));
+    if (!toAdd.length) throw new Error('Os produtos falados já estão na lista.');
+    
+    // Inserções locais em paralelo: a lista aparece imediatamente, sem esperar Gemini.
+    await Promise.all(toAdd.map(productName => db.addShoppingItem({
+      id: generateId(),
+      name: withShoppingEmoji(productName),
+      estimatedValue: 0,
+      checked: false
+    })));
     await loadItems();
-    if (!added) throw new Error('Os produtos reconhecidos já estavam na lista.');
-    showFeedback(added === 1 ? '1 produto adicionado pela voz!' : `${added} produtos adicionados pela voz!`);
+    showFeedback(toAdd.length === 1 ? '1 produto adicionado pela voz!' : `${toAdd.length} produtos adicionados pela voz!`);
     setVoiceScanMessage('');
   };
 
