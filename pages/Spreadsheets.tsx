@@ -1729,7 +1729,7 @@ const handleSave = async () => {
               className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"
             />
           </label>
-          <button type="button" onClick={() => setHistoryOpen(false)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 dark:border-gray-600 dark:text-gray-200">Fechar</button>
+          <button type="button" onClick={() => setHistoryOpen(false)} className="inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">Fechar</button>
         </div>
         {loading ? (
           <div className="flex items-center gap-2 py-6 text-sm text-gray-500">
