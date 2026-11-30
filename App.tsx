@@ -30,9 +30,11 @@ import FamilySessionGuard from './components/FamilySessionGuard';
 import Spreadsheets from './pages/Spreadsheets';
 import InventoryAIStudio from './pages/InventoryAIStudio';
 import { saasDb } from './services/saasDb';
+import StartupSplash from './components/StartupSplash';
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = React.useState(true);
+  const [showStartupSplash, setShowStartupSplash] = React.useState(true);
 
  React.useEffect(() => {
   const familyId = localStorage.getItem('homefin_current_family_id');
@@ -64,6 +66,10 @@ const App: React.FC = () => {
 
   if (isLoading) {
     return <LoadingScreen />;
+  }
+
+  if (showStartupSplash) {
+    return <StartupSplash onComplete={() => setShowStartupSplash(false)} />;
   }
 
   return (
