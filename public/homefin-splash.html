@@ -14,7 +14,6 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
 .wrap{position:relative;width:var(--L);height:var(--L)}
 .wrap>*{position:absolute;pointer-events:none}
 .glow{left:50%;top:50%;width:150vmax;height:150vmax;translate:-50% -50%;background:radial-gradient(circle at center,rgba(40,130,255,.75) 0,rgba(31,110,255,.3) 10%,rgba(11,42,107,.12) 24%,rgba(2,10,31,0) 40%);opacity:0;transform:scale(.3)}
-.rays{--o:.9;left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;background:repeating-conic-gradient(from 0deg,rgba(110,180,255,.5) 0 5deg,rgba(110,180,255,0) 5deg 16deg);-webkit-mask-image:radial-gradient(circle closest-side,#000 0,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 0,transparent 100%);filter:blur(1.5px);opacity:0}
 .halo{left:50%;top:50%;width:calc(var(--L)*1.9);height:calc(var(--L)*1.9);margin:calc(var(--L)*-.95) 0 0 calc(var(--L)*-.95);border-radius:50%;background:radial-gradient(circle,rgba(90,170,255,.85) 0,rgba(50,130,255,.35) 40%,rgba(50,130,255,0) 70%);filter:blur(10px);opacity:0}
 .logo{inset:0;border-radius:22.5%;overflow:hidden;opacity:0;transform:scale(.7);box-shadow:0 0 50px 8px rgba(70,160,255,.75),0 20px 60px rgba(31,123,255,.6)}
 .logo img{display:block;width:100%;height:100%;object-fit:cover}
@@ -27,8 +26,7 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
 .m{position:absolute;bottom:-20px;border-radius:50%;background:#bfe0ff;box-shadow:0 0 10px 3px rgba(80,170,255,.9);opacity:0;pointer-events:none}
 .play .core{animation:core 1.3s ease-in .2s forwards}
 .play .glow{animation:glow 1.4s ease-out 1s forwards}
-.play .rays{animation:fadeTo 1.2s ease-out 1s forwards,spin 26s linear 1s infinite}
-.play .halo{animation:fadeTo 1s ease-out 1s forwards,hpulse 2.4s ease-in-out 2s infinite alternate}
+.play .play .halo{animation:fadeTo 1s ease-out 1s forwards,hpulse 2.4s ease-in-out 2s infinite alternate}
 .play .logo{animation:pop 1s cubic-bezier(.2,.9,.3,1) 1s forwards,float 3.5s ease-in-out 2.3s infinite alternate}
 .play .ring{animation:ring 1.1s ease-out 1.05s forwards}
 .play .beam{animation:beam 1s ease-out 1s forwards}
@@ -54,7 +52,7 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
 <body>
 <div class="stage play" id="s">
  <div class="center"><div class="wrap">
-  <div class="glow"></div><div class="rays"></div><div class="halo"></div>
+  <div class="glow"></div><div class="halo"></div>
   <div class="logo"><img alt="HomeFin" src="/homefin-icon-192.png"></div>
   <div class="ring"></div><div class="beam"></div><div class="core"></div>
  </div><div class="tag">Suas finanças da casa, em ordem</div></div>
