@@ -314,20 +314,20 @@ const Shopping: React.FC = () => {
     // O reconhecimento de fala do navegador já entrega a transcrição em pt-BR.
     // Separar os itens localmente evita esperar uma segunda chamada remota à IA.
     const cleaned = transcript
-      .replace(/^(por favor[, ]*)?(adiciona|adicionar|coloca|colocar|inclui|incluir|anota|anotar)\\s+/i, '')
-      .replace(/\\b(na lista de compras|na lista|para a lista|por favor)\\b/gi, '')
+      .replace(/^(por favor[, ]*)?(adiciona|adicionar|coloca|colocar|inclui|incluir|anota|anotar)\s+/i, '')
+      .replace(/\b(na lista de compras|na lista|para a lista|por favor)\b/gi, '')
       .trim();
     const candidates = cleaned
-      .split(/[,;\\n]+|\\s+e\\s+/i)
-      .map(value => value.trim().replace(/^[.\\s]+|[.\\s]+$/g, ''))
+      .split(/[,;\n]+|\s+e\s+/i)
+      .map(value => value.trim().replace(/^[.\s]+|[.\s]+$/g, ''))
       .filter(Boolean)
       .slice(0, 30);
     if (!candidates.length) throw new Error('Não identifiquei produtos. Fale os itens separados por “e” ou por vírgula.');
 
     const normalize = (value: string) => value
-      .replace(/^\\p{Extended_Pictographic}\\s*/u, '')
+      .replace(/^\p{Extended_Pictographic}\s*/u, '')
       .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-      .trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
+      .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
     const existing = new Set(items.filter(item => !item.checked).map(item => normalize(item.name)));
     const unique = [...new Set(candidates.map(value => value.slice(0, 120)))];
