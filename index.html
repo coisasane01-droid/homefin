@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <style>html,body{min-height:100%;margin:0;background:#020a1f!important}#root{min-height:100vh}</style>
+    <style id="homefin-critical-startup-style">html,body{min-height:100%;margin:0;background:#020a1f!important}#root{min-height:100vh}</style>
     <title id="app-title">HomeFin Residencial</title>
     <meta id="app-theme-color" name="theme-color" content="#4f46e5" />
     <meta name="description" content="Controle Financeiro Residencial Completo" />
@@ -85,7 +85,11 @@
             closed = true;
             overlay.style.opacity = '0';
             window.dispatchEvent(new Event('homefin:splash-complete'));
-            window.setTimeout(function () { overlay.remove(); }, 380);
+            window.setTimeout(function () {
+              overlay.remove();
+              document.getElementById('homefin-critical-startup-style')?.remove();
+              document.body.style.backgroundColor = '';
+            }, 380);
           };
           overlay.addEventListener('click', closeSplash, { once: true });
           window.setTimeout(closeSplash, 8200);
