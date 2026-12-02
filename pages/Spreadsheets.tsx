@@ -2169,6 +2169,7 @@ const handleSave = async () => {
             <button
               type="button"
               onClick={handleAddQuickEntry}
+              data-homefin-voice-submit="spreadsheet"
               disabled={saving}
               className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
             >
