@@ -189,6 +189,44 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Método não permitido.' });
   }
 
+  if (req.query?.mode === 'voice-speak') {
+    const { familyId, text } = req.body || {};
+    if (typeof familyId !== 'string' || !FAMILY_ID_PATTERN.test(familyId)) {
+      return res.status(400).json({ error: 'Identificador familiar inválido.' });
+    }
+    const session = await validateFamilySession(req, familyId);
+    if (!session.valid) return res.status(401).json({ error: session.error || 'Sessão inválida.' });
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: 'Voz neural ainda não configurada.' });
+    const spokenText = typeof text === 'string' ? text.trim().slice(0, 1200) : '';
+    if (!spokenText) return res.status(400).json({ error: 'Texto para falar não informado.' });
+    try {
+      const voiceResponse = await fetch('https://api.elevenlabs.io/v1/text-to-speech/GM2UA3fbsIaLHcswCDX9?output_format=mp3_44100_128', {
+        method: 'POST',
+        headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+        body: JSON.stringify({
+          text: spokenText,
+          model_id: 'eleven_flash_v2_5',
+          language_code: 'pt',
+          voice_settings: { stability: 0.48, similarity_boost: 0.82, style: 0.18, use_speaker_boost: true }
+        })
+      });
+      if (!voiceResponse.ok) {
+        const providerError = await voiceResponse.text();
+        console.error('ElevenLabs TTS falhou:', voiceResponse.status, providerError.slice(0, 300));
+        return res.status(502).json({ error: 'Não foi possível gerar a voz neural agora.' });
+      }
+      const audioBytes = Buffer.from(await voiceResponse.arrayBuffer());
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Content-Length', String(audioBytes.length));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).send(audioBytes);
+    } catch (error) {
+      console.error('Erro ao gerar voz ElevenLabs:', error instanceof Error ? error.message : 'erro desconhecido');
+      return res.status(502).json({ error: 'Falha ao gerar áudio.' });
+    }
+  }
+
   if (req.query?.mode === 'photo') {
     return inventoryPhotoHandler(req, res);
   }
