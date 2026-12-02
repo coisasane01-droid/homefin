@@ -243,8 +243,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     const token = await getFamilySessionToken(familyId);
     if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
 
-    const controls = Array.from(document.querySelectorAll< HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement >(
-      'main input:not([type="hidden"]):not([type="file"]):not([disabled]), main textarea:not([disabled]), main select:not([disabled])'
+    const spreadsheetFields = currentPageKey === 'spreadsheets'
+      ? document.querySelector<HTMLElement>('[data-homefin-spreadsheet-voice-fields="true"]')
+      : null;
+    const controlRoot: ParentNode | null = currentPageKey === 'spreadsheets'
+      ? spreadsheetFields
+      : document.querySelector('main');
+    if (!controlRoot) throw new Error('Abra o preenchimento rápido da planilha antes de falar.');
+    const controls = Array.from(controlRoot.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+      'input:not([type="hidden"]):not([type="file"]):not([disabled]), textarea:not([disabled]), select:not([disabled])'
     )).filter(el => el.getClientRects().length > 0 && !el.readOnly && !(el instanceof HTMLInputElement && ['checkbox', 'radio', 'submit', 'button', 'reset'].includes(el.type)));
     if (!controls.length) throw new Error('Abra primeiro o formulário que deseja preencher e depois fale o que quer cadastrar.');
 
@@ -303,7 +310,16 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       filled++;
     });
     if (!filled) throw new Error('Não encontrei campos compatíveis para preencher. Confira se o formulário está aberto.');
-    setVoiceAssistantMessage(`Preenchi ${filled} campo(s). Confira os dados e salve quando estiver tudo certo.`);
+    if (currentPageKey === 'spreadsheets') {
+      setVoiceAssistantMessage(`Preenchi ${filled} campo(s). Adicionando o lançamento à planilha...`);
+      window.setTimeout(() => {
+        const addButton = document.querySelector<HTMLButtonElement>('[data-homefin-voice-submit="spreadsheet"]');
+        addButton?.click();
+        setVoiceAssistantMessage('Lançamento adicionado à planilha. Confira os dados e clique em Salvar para sincronizar com a nuvem.');
+      }, 180);
+    } else {
+      setVoiceAssistantMessage(`Preenchi ${filled} campo(s). Confira os dados e salve quando estiver tudo certo.`);
+    }
   };
 
   const startVoiceAssistant = () => {
