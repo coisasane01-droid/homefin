@@ -308,6 +308,56 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     const token = await getFamilySessionToken(familyId);
     if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
 
+    // Caminho rápido para registrar vários serviços/peças e preços na mesma venda.
+    if (currentPageKey === 'spreadsheets') {
+      const segments = transcript.replace(/[;]+/g, ',').split(/\s+e\s+|,|\s+mais\s+/i).map(part => part.trim()).filter(Boolean);
+      const parsedItems = segments.map(segment => {
+        const amountMatch = segment.match(/(?:R\$\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:reais?|r\$)?\s*$/i);
+        if (!amountMatch) return null;
+        const amount = Number(amountMatch[1].replace(/\./g, '').replace(',', '.'));
+        const description = segment.slice(0, amountMatch.index)
+          .replace(/^(?:por favor\s+)?(?:adiciona(?:r)?|lança(?:r)?|registra(?:r)?|coloca(?:r)?|inclui(?:r)?|anota(?:r)?|vendi|venda de)\s+/i, '')
+          .replace(/\s+(?:no valor de|por|de)\s*$/i, '').trim();
+        if (!description || !Number.isFinite(amount) || amount <= 0 || amount > 1000000) return null;
+        return { description, amount };
+      }).filter((item): item is { description: string; amount: number } => Boolean(item));
+
+      if (parsedItems.length >= 1 && (segments.length === 1 || parsedItems.length === segments.length)) {
+        const descriptionInput = document.querySelector<HTMLInputElement>('[data-homefin-voice-sale-description]');
+        const quantityInput = document.querySelector<HTMLInputElement>('[data-homefin-voice-sale-quantity]');
+        const priceInput = document.querySelector<HTMLInputElement>('[data-homefin-voice-sale-price]');
+        const addItemButton = document.querySelector<HTMLButtonElement>('[data-homefin-voice-sale-add]');
+        const submitButton = document.querySelector<HTMLButtonElement>('[data-homefin-voice-submit="spreadsheet"]');
+        if (descriptionInput && quantityInput && priceInput && addItemButton && submitButton) {
+          setVoiceAssistantLoading(true);
+          setVoiceAssistantMessage('Registrando os serviços falados...');
+          const setInputValue = (element: HTMLInputElement, value: string) => {
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+            setter?.call(element, value);
+            element.dispatchEvent(new Event('input', { bubbles: true }));
+            element.dispatchEvent(new Event('change', { bubbles: true }));
+          };
+          for (const item of parsedItems) {
+            setInputValue(descriptionInput, item.description);
+            setInputValue(quantityInput, '1');
+            setInputValue(priceInput, item.amount.toFixed(2).replace('.', ','));
+            addItemButton.click();
+            await new Promise(resolve => window.setTimeout(resolve, 40));
+          }
+          setVoiceAssistantMessage('Serviços adicionados. Incluindo na linha da planilha...');
+          await new Promise(resolve => window.setTimeout(resolve, 100));
+          submitButton.click();
+          const total = parsedItems.reduce((sum, item) => sum + item.amount, 0);
+          const confirmation = parsedItems.length + ' serviço(s) incluído(s) na planilha, total de ' +
+            new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total) +
+            '. Confira e salve para sincronizar com a nuvem.';
+          setVoiceAssistantMessage(confirmation);
+          speakVoiceAssistant(confirmation, onSpokenEnd);
+          return;
+        }
+      }
+    }
+
     const spreadsheetFields = currentPageKey === 'spreadsheets'
       ? document.querySelector<HTMLElement>('[data-homefin-spreadsheet-voice-fields="true"]')
       : null;
