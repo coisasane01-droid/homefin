@@ -86,6 +86,36 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [voiceAssistantMessage, setVoiceAssistantMessage] = useState('');
   const voiceAssistantRecognition = React.useRef<any>(null);
 
+  const speakVoiceAssistant = (message: string) => {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.lang = 'pt-BR';
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      const voices = window.speechSynthesis.getVoices();
+      const brazilianVoice = voices.find(voice => /^pt-BR$/i.test(voice.lang))
+        || voices.find(voice => /^pt/i.test(voice.lang));
+      if (brazilianVoice) utterance.voice = brazilianVoice;
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // A interface textual continua disponível quando a síntese de voz não existe.
+    }
+  };
+
+  const getVoiceAssistantMemberName = () => {
+    const familyId = localStorage.getItem('homefin_current_family_id') || '';
+    const candidates = [
+      localStorage.getItem(`homefin_current_member_name_${familyId}`),
+      localStorage.getItem('homefin_current_member_name'),
+      localStorage.getItem('homefin_member_name'),
+      localStorage.getItem('homefin_user_name'),
+    ];
+    const name = candidates.find(value => value && value.trim() && value !== 'null');
+    return name?.trim().split(/\\s+/)[0] || '';
+  };
+
   const location = useLocation();
   const navigate = useNavigate();
   const currentPageKey = location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || 'dashboard';
@@ -315,10 +345,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       window.setTimeout(() => {
         const addButton = document.querySelector<HTMLButtonElement>('[data-homefin-voice-submit="spreadsheet"]');
         addButton?.click();
-        setVoiceAssistantMessage('Lançamento adicionado à planilha. Confira os dados e clique em Salvar para sincronizar com a nuvem.');
+        const confirmation = 'Lançamento incluído na planilha. Confira os dados e clique em Salvar para sincronizar com a nuvem.';
+        setVoiceAssistantMessage(confirmation);
+        speakVoiceAssistant(confirmation);
       }, 180);
     } else {
-      setVoiceAssistantMessage(`Preenchi ${filled} campo(s). Confira os dados e salve quando estiver tudo certo.`);
+      const confirmation = `Preenchi ${filled} campo(s). Confira os dados e salve quando estiver tudo certo.`;
+      setVoiceAssistantMessage(confirmation);
+      speakVoiceAssistant(confirmation);
     }
   };
 
@@ -337,7 +371,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       recognition.interimResults = false;
       setVoiceAssistantOpen(true);
       setVoiceAssistantListening(true);
-      setVoiceAssistantMessage('Estou ouvindo. Diga o que deseja cadastrar...');
+      const memberName = getVoiceAssistantMemberName();
+      const greeting = memberName ? `Olá, ${memberName}! Em que posso ajudar?` : 'Olá! Em que posso ajudar?';
+      setVoiceAssistantMessage(greeting);
+      speakVoiceAssistant(greeting);
       recognition.onresult = async (event: any) => {
         const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
         setVoiceAssistantListening(false);
@@ -350,7 +387,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         try {
           await applyVoiceAssistantTranscript(transcript);
         } catch (error) {
-          setVoiceAssistantMessage(error instanceof Error ? error.message : 'Não foi possível preencher o formulário.');
+          const errorMessage = error instanceof Error ? error.message : 'Não foi possível preencher o formulário.';
+          setVoiceAssistantMessage(errorMessage);
+          speakVoiceAssistant(errorMessage);
         } finally {
           setVoiceAssistantLoading(false);
         }
