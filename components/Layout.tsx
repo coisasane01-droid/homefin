@@ -315,15 +315,37 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         .replace(/\b(?:por favor|adiciona(?:r)?|lança(?:r)?|registra(?:r)?|coloca(?:r)?|inclui(?:r)?|anota(?:r)?|vendi|venda de)\b/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-      const pricePattern = /([a-zÀ-ÿ][a-zÀ-ÿ0-9 /-]*?)\s+(?:de\s+)?(?:R\$\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:reais?|r\$)(?=\s|$)/gi;
+      const numberWords: Record<string, number> = {
+        zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5,
+        seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12,
+        treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16,
+        dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30,
+        quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80,
+        noventa: 90, cem: 100, cento: 100, duzentos: 200, duzentas: 200,
+        trezentos: 300, trezentas: 300, quatrocentos: 400, quatrocentas: 400,
+        quinhentos: 500, quinhentas: 500, seiscentos: 600, seiscentas: 600,
+        setecentos: 700, setecentas: 700, oitocentos: 800, oitocentas: 800,
+        novecentos: 900, novecentas: 900
+      };
+      const parseSpokenAmount = (raw: string): number | null => {
+        const value = raw.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+        if (/^\\d/.test(value)) { const parsed = Number(value.replace(/\\./g, '').replace(',', '.')); return Number.isFinite(parsed) ? parsed : null; }
+        const tokens = value.split(/\\s+e\\s+|\\s+/).filter(Boolean);
+        let total = 0; let group = 0;
+        for (const token of tokens) {
+          if (token === 'mil') { total += (group || 1) * 1000; group = 0; continue; }
+          const part = numberWords[token]; if (part === undefined) return null; group += part;
+        }
+        return total + group;
+      };
+      const amountWord = '(?:\\d{1,3}(?:\\.\\d{3})*(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?|zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|duzentas|trezentos|trezentas|quatrocentos|quatrocentas|quinhentos|quinhentas|seiscentos|seiscentas|setecentos|setecentas|oitocentos|oitocentas|novecentos|novecentas)(?:\\s+e\\s+(?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|duzentas|trezentos|trezentas|quatrocentos|quatrocentas|quinhentos|quinhentas|seiscentos|seiscentas|setecentos|setecentas|oitocentos|oitocentas|novecentos|novecentas))*(?:\\s+mil)?';
+      const pricePattern = new RegExp('([a-zÀ-ÿ][a-zÀ-ÿ0-9 /-]*?)\\s+(?:de\\s+)?(?:R\\$\\s*)?(' + amountWord + ')\\s*(?:reais?|r\\$)(?=\\s|$)', 'gi');
       const parsedItems: Array<{ description: string; amount: number }> = [];
       let match: RegExpExecArray | null;
       while ((match = pricePattern.exec(normalized)) !== null) {
-        const description = match[1].trim().replace(/^(?:e|mais)\s+/i, '').trim();
-        const amount = Number(match[2].replace(/\./g, '').replace(',', '.'));
-        if (description && Number.isFinite(amount) && amount > 0 && amount <= 1000000) {
-          parsedItems.push({ description, amount });
-        }
+        const description = match[1].trim().replace(/^(?:e|mais)\\s+/i, '').replace(/\\s+de$/i, '').trim();
+        const amount = parseSpokenAmount(match[2]);
+        if (description && amount !== null && Number.isFinite(amount) && amount > 0 && amount <= 1000000) parsedItems.push({ description, amount });
       }
 
       if (parsedItems.length) {
