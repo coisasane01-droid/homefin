@@ -333,7 +333,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       const options = el instanceof HTMLSelectElement
         ? Array.from(el.options).map(option => option.text.trim()).filter(Boolean).slice(0, 30)
         : undefined;
-      return { id, label: label.slice(0, 100), type: el.type || el.tagName.toLowerCase(), options };
+      const spreadsheetColumnType = el instanceof HTMLInputElement
+        ? el.dataset.homefinColumnType
+        : undefined;
+      return { id, label: label.slice(0, 100), type: spreadsheetColumnType || el.type || el.tagName.toLowerCase(), options };
     });
 
     setVoiceAssistantLoading(true);
