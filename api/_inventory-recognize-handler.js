@@ -252,9 +252,11 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ product });
   } catch (error) {
-    console.error('Falha no reconhecimento de produto por foto:', error instanceof Error ? error.message : 'Erro desconhecido');
+    console.error('Falha no reconhecimento:', error instanceof Error ? error.message : 'Erro desconhecido');
     return res.status(503).json({
-      error: 'Não foi possível analisar a foto agora. Confira sua conexão e tente novamente.',
+      error: purpose === 'form-assistant'
+        ? 'A interpretação por voz está temporariamente indisponível. Tente novamente em instantes.'
+        : 'Não foi possível analisar a foto agora. Confira sua conexão e tente novamente.',
     });
   }
 }
