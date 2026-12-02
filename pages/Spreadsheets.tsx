@@ -587,17 +587,17 @@ const handleSave = async () => {
     const duplicate: HomeFinSpreadsheet = {
       ...selected,
       id: crypto.randomUUID(),
-      name: copyName,
+      name: baseName.slice(0, 120),
+      referenceMonth: new Date().getMonth() + 1,
+      referenceYear: new Date().getFullYear(),
       columns: duplicatedColumns,
       commissionColumnId: remapColumnId(selected.commissionColumnId),
       unitCommissionColumnId: remapColumnId(selected.unitCommissionColumnId),
       extraCommissionOriginalColumnId: remapColumnId(selected.extraCommissionOriginalColumnId),
       extraCommissionSaleColumnId: remapColumnId(selected.extraCommissionSaleColumnId),
       extraCommissionQuantityColumnId: remapColumnId(selected.extraCommissionQuantityColumnId),
-      rows: selected.rows.map(() => ({
-        id: crypto.randomUUID(),
-        cells: Object.fromEntries(duplicatedColumns.map(column => [column.id, ''])),
-      })),
+      // Uma duplicação inicia uma nova sequência limpa na linha 1.
+      rows: [emptyRow(duplicatedColumns)],
       notes: '',
       createdAt: now,
       updatedAt: now,
@@ -1190,7 +1190,7 @@ const handleSave = async () => {
       columnStyles: Object.fromEntries(
         columnTitles.map((_, index) => [index, { cellWidth: 'wrap' as const }])
       ),
-      pageBreak: 'avoid',
+      pageBreak: 'auto',
       showHead: 'everyPage',
     });
 
@@ -1203,7 +1203,7 @@ const handleSave = async () => {
 
     const commissions: Array<{
       title: string;
-      detail: string;
+      detail?: string;
       amount: number;
     }> = [];
 
@@ -1291,10 +1291,12 @@ const handleSave = async () => {
         doc.setTextColor(31, 41, 55);
         doc.text(item.title, 19, y + 5);
 
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
-        doc.setTextColor(100, 116, 139);
-        doc.text(item.detail, 19, y + 10);
+        if (item.detail) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.text(item.detail, 19, y + 10);
+        }
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(11);
