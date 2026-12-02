@@ -329,7 +329,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       };
       const parseSpokenAmount = (raw: string): number | null => {
         const value = raw.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        if (/^\d/.test(value)) { const parsed = Number(value.replace(/\\./g, '').replace(',', '.')); return Number.isFinite(parsed) ? parsed : null; }
+        if (/^\d/.test(value)) { const parsed = Number(value.replace(/\./g, '').replace(',', '.')); return Number.isFinite(parsed) ? parsed : null; }
         const tokens = value.split(/\s+e\s+|\s+/).filter(Boolean);
         let total = 0; let group = 0;
         for (const token of tokens) {
