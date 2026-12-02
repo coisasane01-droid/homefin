@@ -74,11 +74,14 @@ export default async function handler(req, res) {
           'Página atual: ' + String(req.body.page).slice(0, 50),
           'Pedido falado pelo usuário: ' + transcript.trim(),
           'Campos visíveis do formulário (use somente os IDs fornecidos): ' + JSON.stringify(fields),
-          'Identifique quais campos o usuário pediu para preencher. Retorne somente valores explícitos ou inferências seguras a partir do pedido.',
-          'Para datas relativas como amanhã, use a data local do Brasil (America/Sao_Paulo) atual: ' + new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) + '. Retorne datas no formato YYYY-MM-DD.',
-          'Para valores monetários, retorne somente número decimal com ponto. Para selects, value deve corresponder exatamente a uma das opções fornecidas.',
-          'Não invente dados pessoais, categorias ou campos. Não preencha campos que não tenham correspondência clara. Não execute ações nem salve.',
-          'Retorne apenas pares id/value para campos que possam ser preenchidos com segurança.'
+          'Interprete a fala considerando TODOS os campos visíveis fornecidos, sem depender de nomes fixos ou de uma lista pré-programada de colunas.',
+          'A página de planilhas é dinâmica: a família pode criar, renomear, excluir e reorganizar colunas a qualquer momento. Use sempre os rótulos atuais recebidos em fields como esquema oficial da planilha.',
+          'Associe cada informação falada ao campo cujo nome e significado melhor correspondam, inclusive colunas personalizadas e nomes nunca vistos antes. Exemplos: serviço, produto, pneu, medida, quantidade, preço, custo, venda, veículo, cliente, observação, comissão, data e qualquer outro rótulo criado pelo usuário.',
+          'Não presuma que uma coluna chamada “Alinhamento” ou “Balanceamento” sempre exista. Se a coluna não estiver entre os campos atuais, não a invente. Se o usuário mencionar um dado sem campo correspondente, não o coloque em campo errado.',
+          'Use os tipos dos campos: campos currency/number recebem somente número decimal com ponto; campos de texto recebem texto; datas recebem data válida; selects devem corresponder exatamente a uma opção fornecida.',
+          'Distribua várias informações de uma mesma venda em todos os campos correspondentes numa única interpretação. Preserve quantidades, unidades, medidas, marcas, modelos e observações mencionadas.',
+          'Para datas relativas como amanhã, use a data local do Brasil (America/Sao_Paulo) atual: ' + new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) + '. Retorne datas no formato YYYY-MM-DD quando o campo pedir data.',
+          'Não invente dados, não preencha campos sem correspondência clara e não execute ações nem salve. Retorne somente pares id/value dos campos que podem ser preenchidos com segurança.'
         ].join(' '),
         config: {
           responseMimeType: 'application/json',
