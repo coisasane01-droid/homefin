@@ -68,7 +68,7 @@ export default async function handler(req, res) {
       }));
       const ai = new GoogleGenAI({ apiKey });
       const response = await ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
+        model: 'gemini-2.5-flash',
         contents: [
           'Você é o assistente de preenchimento de formulários do HomeFin, em português brasileiro.',
           'Página atual: ' + String(req.body.page).slice(0, 50),
@@ -95,7 +95,8 @@ export default async function handler(req, res) {
               }
             },
             required: ['values']
-          }
+          },
+          thinkingConfig: { thinkingBudget: 0 }
         }
       });
       if (!response.text) return res.status(422).json({ error: 'A IA não conseguiu interpretar os campos.' });
