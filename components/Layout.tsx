@@ -86,28 +86,62 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [voiceAssistantMessage, setVoiceAssistantMessage] = useState('');
   const voiceAssistantRecognition = React.useRef<any>(null);
 
-  const speakVoiceAssistant = (message: string, onEnd?: () => void) => {
-    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') { onEnd?.(); return; }
+  const speakVoiceAssistant = async (message: string, onEnd?: () => void) => {
+    const fallbackToDeviceVoice = () => {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') { onEnd?.(); return; }
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(message);
+        utterance.lang = 'pt-BR';
+        utterance.rate = 0.94;
+        utterance.pitch = 1.08;
+        const voices = window.speechSynthesis.getVoices();
+        const brazilianVoices = voices.filter(voice => /^pt-BR$/i.test(voice.lang));
+        const femaleVoice = brazilianVoices.find(voice =>
+          /francisca|luciana|thalia|thalita|camila|leticia|female|feminina|google.*portugu[eê]s.*brasil/i.test(voice.name)
+        ) || brazilianVoices.find(voice => /google/i.test(voice.name))
+          || brazilianVoices.find(voice => !/compact|espeak|male|mascul/i.test(voice.name));
+        const preferredVoice = femaleVoice || voices.find(voice => /^pt/i.test(voice.lang));
+        if (preferredVoice) utterance.voice = preferredVoice;
+        utterance.onend = () => onEnd?.();
+        utterance.onerror = () => onEnd?.();
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        onEnd?.();
+      }
+    };
+
     try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(message);
-      utterance.lang = 'pt-BR';
-      utterance.rate = 0.91;
-      utterance.pitch = 1.12;
-      const voices = window.speechSynthesis.getVoices();
-      const brazilianVoices = voices.filter(voice => /^pt-BR$/i.test(voice.lang));
-      // Prioriza vozes femininas brasileiras instaladas no aparelho/navegador.
-      const femaleVoice = brazilianVoices.find(voice =>
-        /francisca|luciana|thalia|thalita|camila|leticia|female|feminina|google.*portugu[eê]s.*brasil/i.test(voice.name)
-      ) || brazilianVoices.find(voice => /google/i.test(voice.name))
-        || brazilianVoices.find(voice => !/compact|espeak|male|mascul/i.test(voice.name));
-      const preferredVoice = femaleVoice || voices.find(voice => /^pt/i.test(voice.lang));
-      if (preferredVoice) utterance.voice = preferredVoice;
-      utterance.onend = () => onEnd?.();
-      utterance.onerror = () => onEnd?.();
-      window.speechSynthesis.speak(utterance);
+      window.speechSynthesis?.cancel();
+      const familyId = localStorage.getItem('homefin_current_family_id') || '';
+      const token = familyId ? await getFamilySessionToken(familyId) : null;
+      if (!familyId || !token) {
+        fallbackToDeviceVoice();
+        return;
+      }
+      const response = await fetch('/api/inventory-voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        body: JSON.stringify({ familyId, text: message })
+      });
+      if (!response.ok) {
+        fallbackToDeviceVoice();
+        return;
+      }
+      const audioBlob = await response.blob();
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(audioUrl);
+      audio.onended = () => { URL.revokeObjectURL(audioUrl); onEnd?.(); };
+      audio.onerror = () => { URL.revokeObjectURL(audioUrl); fallbackToDeviceVoice(); };
+      try {
+        await audio.play();
+      } catch {
+        URL.revokeObjectURL(audioUrl);
+        fallbackToDeviceVoice();
+      }
     } catch {
-      onEnd?.();
+      fallbackToDeviceVoice();
     }
   };
 
