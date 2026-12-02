@@ -111,7 +111,10 @@ async function syncPending(
     if (!spreadsheet) continue;
 
     try {
-      await request(familyId, 'upsert', spreadsheet);
+      const confirmed = await request(familyId, 'upsert', spreadsheet);
+      if (!confirmed.some(record => record.id === id)) {
+        throw new Error('A nuvem não confirmou a gravação desta planilha. Ela foi mantida neste dispositivo e continuará pendente.');
+      }
       cache.pendingIds = cache.pendingIds.filter((pendingId) => pendingId !== id);
       writeCache(familyId, cache);
     } catch (error) {
@@ -188,10 +191,15 @@ export const spreadsheetsService = {
     };
     writeCache(familyId, nextCache);
 
-    if (!navigator.onLine) return { synced: false };
+    if (!navigator.onLine) {
+      return { synced: false, error: 'Sem conexão. A planilha foi guardada neste dispositivo e será sincronizada quando a internet voltar.' };
+    }
 
     try {
-      await request(familyId, 'upsert', updated);
+      const confirmed = await request(familyId, 'upsert', updated);
+      if (!confirmed.some(record => record.id === updated.id)) {
+        throw new Error('O servidor não confirmou a gravação da planilha na nuvem.');
+      }
       writeCache(familyId, {
         ...nextCache,
         pendingIds: nextCache.pendingIds.filter((id) => id !== updated.id),
