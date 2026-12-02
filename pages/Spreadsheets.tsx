@@ -2130,6 +2130,8 @@ const handleSave = async () => {
                         }))
                       }
                       maxLength={2000}
+                      data-homefin-column-id={column.id}
+                      data-homefin-column-type={column.type}
                       inputMode={column.type === 'currency' ? 'decimal' : 'text'}
                       placeholder={column.type === 'currency' ? '0,00' : `Digite ${column.name.toLocaleLowerCase('pt-BR')}`}
                       className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-800 outline-none focus:border-primary-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
