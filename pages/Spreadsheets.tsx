@@ -556,14 +556,7 @@ const handleSave = async () => {
     }
 
     const now = new Date().toISOString();
-    const existingNames = new Set(records.map(record => record.name.trim().toLocaleLowerCase('pt-BR')));
     const baseName = selected.name.trim() || 'Planilha';
-    let copyName = `${baseName} (cópia)`.slice(0, 120);
-    let suffix = 2;
-    while (existingNames.has(copyName.toLocaleLowerCase('pt-BR'))) {
-      const ending = ` (cópia ${suffix++})`;
-      copyName = `${baseName.slice(0, 120 - ending.length)}${ending}`;
-    }
 
     const columnIdMap = new Map(
       selected.columns.map(column => [column.id, crypto.randomUUID()])
@@ -2116,7 +2109,7 @@ const handleSave = async () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div data-homefin-spreadsheet-voice-fields="true" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {selected.columns.map((column) => (
                 <label key={column.id} className="block min-w-0 text-sm">
                   <span className="mb-1 block font-medium text-gray-700 dark:text-gray-300">
