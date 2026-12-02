@@ -92,13 +92,16 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(message);
       utterance.lang = 'pt-BR';
-      utterance.rate = 0.94;
-      utterance.pitch = 1.03;
+      utterance.rate = 0.91;
+      utterance.pitch = 1.12;
       const voices = window.speechSynthesis.getVoices();
       const brazilianVoices = voices.filter(voice => /^pt-BR$/i.test(voice.lang));
-      const preferredVoice = brazilianVoices.find(voice => /google|francisca|luciana|brasil/i.test(voice.name))
-        || brazilianVoices.find(voice => !/compact|espeak/i.test(voice.name))
-        || voices.find(voice => /^pt/i.test(voice.lang));
+      // Prioriza vozes femininas brasileiras instaladas no aparelho/navegador.
+      const femaleVoice = brazilianVoices.find(voice =>
+        /francisca|luciana|thalia|thalita|camila|leticia|female|feminina|google.*portugu[eê]s.*brasil/i.test(voice.name)
+      ) || brazilianVoices.find(voice => /google/i.test(voice.name))
+        || brazilianVoices.find(voice => !/compact|espeak|male|mascul/i.test(voice.name));
+      const preferredVoice = femaleVoice || voices.find(voice => /^pt/i.test(voice.lang));
       if (preferredVoice) utterance.voice = preferredVoice;
       utterance.onend = () => onEnd?.();
       utterance.onerror = () => onEnd?.();
@@ -106,18 +109,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     } catch {
       onEnd?.();
     }
-  };
-
-  const getVoiceAssistantMemberName = () => {
-    const familyId = localStorage.getItem('homefin_current_family_id') || '';
-    const candidates = [
-      localStorage.getItem(`homefin_current_member_name_${familyId}`),
-      localStorage.getItem('homefin_current_member_name'),
-      localStorage.getItem('homefin_member_name'),
-      localStorage.getItem('homefin_user_name'),
-    ];
-    const name = candidates.find(value => value && value.trim() && value !== 'null');
-    return name?.trim().split(/\s+/)[0] || '';
   };
 
   const getVoiceAssistantFamilyName = () => {
@@ -381,12 +372,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       recognition.interimResults = false;
       setVoiceAssistantOpen(true);
       setVoiceAssistantListening(true);
-      const memberName = getVoiceAssistantMemberName();
       const familyName = getVoiceAssistantFamilyName();
-      const identity = [memberName, familyName].filter(Boolean);
-      const greeting = identity.length
-        ? `Olá, ${memberName || 'tudo bem'}! Aqui é a assistente do HomeFin da família ${familyName || 'de vocês'}. Pode me contar o que deseja organizar. Vou continuar aqui para ajudar no próximo pedido também.`
-        : 'Olá! Aqui é a assistente do HomeFin. Pode me contar o que deseja organizar. Vou continuar aqui para ajudar no próximo pedido também.';
+      const greeting = familyName
+        ? `Olá! Aqui é a assistente do HomeFin da família ${familyName}. Em que posso ajudar?`
+        : 'Olá! Aqui é a assistente do HomeFin. Em que posso ajudar?';
       setVoiceAssistantMessage(greeting);
       const listenAgain = () => {
         if (voiceAssistantRecognition.current !== recognition) return;
