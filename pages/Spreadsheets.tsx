@@ -1202,8 +1202,8 @@ const handleSave = async () => {
 
     if (selected.commissionEnabled) {
       commissions.push({
-        title: 'Comissao percentual',
-        // O percentual continua no cálculo, mas não aparece como texto no PDF.
+        title: 'Comissao',
+        // Exibe somente o valor calculado; percentual e base permanecem ocultos no PDF.
         amount: calculateSpreadsheetCommission(selected),
       });
     }
