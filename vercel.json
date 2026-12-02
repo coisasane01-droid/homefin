@@ -13,6 +13,10 @@
       "destination": "/api/inventory?mode=recognize"
     },
     {
+      "source": "/api/inventory-voice",
+      "destination": "/api/inventory?mode=voice-speak"
+    },
+    {
       "source": "/api/inventory-photo",
       "destination": "/api/inventory?mode=photo"
     },
