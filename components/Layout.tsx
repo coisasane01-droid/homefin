@@ -92,16 +92,18 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(message);
       utterance.lang = 'pt-BR';
-      utterance.rate = 1;
-      utterance.pitch = 1;
+      utterance.rate = 0.94;
+      utterance.pitch = 1.03;
       const voices = window.speechSynthesis.getVoices();
-      const brazilianVoice = voices.find(voice => /^pt-BR$/i.test(voice.lang))
+      const brazilianVoices = voices.filter(voice => /^pt-BR$/i.test(voice.lang));
+      const preferredVoice = brazilianVoices.find(voice => /google|francisca|luciana|brasil/i.test(voice.name))
+        || brazilianVoices.find(voice => !/compact|espeak/i.test(voice.name))
         || voices.find(voice => /^pt/i.test(voice.lang));
-      if (brazilianVoice) utterance.voice = brazilianVoice;
-      if (onEnd) utterance.onend = onEnd;
+      if (preferredVoice) utterance.voice = preferredVoice;
+      utterance.onend = () => onEnd?.();
+      utterance.onerror = () => onEnd?.();
       window.speechSynthesis.speak(utterance);
     } catch {
-      // A interface textual continua disponível quando a síntese de voz não existe.
       onEnd?.();
     }
   };
@@ -116,6 +118,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     ];
     const name = candidates.find(value => value && value.trim() && value !== 'null');
     return name?.trim().split(/\s+/)[0] || '';
+  };
+
+  const getVoiceAssistantFamilyName = () => {
+    const savedName = localStorage.getItem('homefin_current_family_name');
+    const currentName = savedName && savedName.trim() && savedName !== 'null' ? savedName.trim() : '';
+    return currentName || (houseName && houseName !== 'Carregando...' ? houseName.trim() : '');
   };
 
   const location = useLocation();
@@ -269,7 +277,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   };
 
 
-  const applyVoiceAssistantTranscript = async (transcript: string) => {
+  const applyVoiceAssistantTranscript = async (transcript: string, onSpokenEnd?: () => void) => {
     const familyId = localStorage.getItem('homefin_current_family_id') || '';
     if (!familyId || familyId === 'v1') throw new Error('Entre na sua família para usar o assistente.');
     const token = await getFamilySessionToken(familyId);
@@ -349,12 +357,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         addButton?.click();
         const confirmation = 'Lançamento incluído na planilha. Confira os dados e clique em Salvar para sincronizar com a nuvem.';
         setVoiceAssistantMessage(confirmation);
-        speakVoiceAssistant(confirmation);
+        speakVoiceAssistant(confirmation, onSpokenEnd);
       }, 180);
     } else {
       const confirmation = `Preenchi ${filled} campo(s). Confira os dados e salve quando estiver tudo certo.`;
       setVoiceAssistantMessage(confirmation);
-      speakVoiceAssistant(confirmation);
+      speakVoiceAssistant(confirmation, onSpokenEnd);
     }
   };
 
@@ -374,28 +382,39 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       setVoiceAssistantOpen(true);
       setVoiceAssistantListening(true);
       const memberName = getVoiceAssistantMemberName();
-      const greeting = memberName ? `Olá, ${memberName}! Em que posso ajudar?` : 'Olá! Em que posso ajudar?';
+      const familyName = getVoiceAssistantFamilyName();
+      const identity = [memberName, familyName].filter(Boolean);
+      const greeting = identity.length
+        ? `Olá, ${memberName || 'tudo bem'}! Aqui é a assistente do HomeFin da família ${familyName || 'de vocês'}. Pode me contar o que deseja organizar. Vou continuar aqui para ajudar no próximo pedido também.`
+        : 'Olá! Aqui é a assistente do HomeFin. Pode me contar o que deseja organizar. Vou continuar aqui para ajudar no próximo pedido também.';
       setVoiceAssistantMessage(greeting);
-      speakVoiceAssistant(greeting, () => {
-        if (voiceAssistantRecognition.current === recognition) {
-          try { recognition.start(); } catch { setVoiceAssistantListening(false); }
+      const listenAgain = () => {
+        if (voiceAssistantRecognition.current !== recognition) return;
+        try {
+          recognition.start();
+          setVoiceAssistantListening(true);
+          setVoiceAssistantMessage('Estou ouvindo. Pode continuar falando...');
+        } catch {
+          setVoiceAssistantListening(false);
+          setVoiceAssistantMessage('Pode tocar em Começar a falar para continuar a conversa.');
         }
-      });
+      };
       recognition.onresult = async (event: any) => {
         const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
         setVoiceAssistantListening(false);
-        voiceAssistantRecognition.current = null;
         if (!transcript) {
-          setVoiceAssistantMessage('Não consegui entender. Tente falar novamente.');
+          const retryMessage = 'Não consegui entender. Pode repetir, por favor?';
+          setVoiceAssistantMessage(retryMessage);
+          speakVoiceAssistant(retryMessage, listenAgain);
           return;
         }
         setVoiceAssistantMessage(`Entendi: “${transcript}”.`);
         try {
-          await applyVoiceAssistantTranscript(transcript);
+          await applyVoiceAssistantTranscript(transcript, listenAgain);
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : 'Não foi possível preencher o formulário.';
+          const errorMessage = error instanceof Error ? error.message : 'Não consegui concluir esse pedido. Pode tentar de outra forma?';
           setVoiceAssistantMessage(errorMessage);
-          speakVoiceAssistant(errorMessage);
+          speakVoiceAssistant(errorMessage, listenAgain);
         } finally {
           setVoiceAssistantLoading(false);
         }
@@ -403,9 +422,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       recognition.onerror = (event: any) => {
         setVoiceAssistantListening(false);
         voiceAssistantRecognition.current = null;
-        setVoiceAssistantMessage(event.error === 'not-allowed' ? 'Permita o acesso ao microfone nas configurações do navegador.' : 'Falha no microfone. Tente novamente.');
+        const errorMessage = event.error === 'not-allowed'
+          ? 'Permita o acesso ao microfone nas configurações do navegador.'
+          : 'Tive uma falha no microfone. Toque em Começar a falar para continuarmos.';
+        setVoiceAssistantMessage(errorMessage);
+        if (event.error !== 'aborted') speakVoiceAssistant(errorMessage);
       };
       recognition.onend = () => setVoiceAssistantListening(false);
+      speakVoiceAssistant(greeting, listenAgain);
     } catch {
       setVoiceAssistantListening(false);
       setVoiceAssistantMessage('Não foi possível iniciar o microfone.');
