@@ -2148,12 +2148,12 @@ const handleSave = async () => {
                 <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{quickSaleItems.length} item(ns)</span>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                <input value={saleItemDraft.description} onChange={e => setSaleItemDraft(v => ({...v, description:e.target.value}))} placeholder="Produto ou peça" maxLength={160} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"/>
-                <input value={saleItemDraft.quantity} onChange={e => setSaleItemDraft(v => ({...v, quantity:e.target.value}))} type="number" min="0.001" step="0.001" placeholder="Quantidade" className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"/>
-                <input value={saleItemDraft.unitPrice} onChange={e => setSaleItemDraft(v => ({...v, unitPrice:e.target.value}))} inputMode="decimal" placeholder="Preço unitário (R$)" className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"/>
+                <input value={saleItemDraft.description} onChange={e => setSaleItemDraft(v => ({...v, description:e.target.value}))} placeholder="Produto ou peça" data-homefin-voice-sale-description maxLength={160} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"/>
+                <input value={saleItemDraft.quantity} onChange={e => setSaleItemDraft(v => ({...v, quantity:e.target.value}))} type="number" min="0.001" step="0.001" placeholder="Quantidade" data-homefin-voice-sale-quantity className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"/>
+                <input value={saleItemDraft.unitPrice} onChange={e => setSaleItemDraft(v => ({...v, unitPrice:e.target.value}))} inputMode="decimal" placeholder="Preço unitário (R$)" data-homefin-voice-sale-price className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"/>
                 <div className="flex gap-2">
                   <select value={saleItemDraft.category} onChange={e => setSaleItemDraft(v => ({...v,category:e.target.value as 'product'|'part'}))} className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"><option value="product">Produto</option><option value="part">Peça</option></select>
-                  <button type="button" onClick={() => {
+                  <button type="button" data-homefin-voice-sale-add onClick={() => {
                     const quantity=Number(saleItemDraft.quantity);
                     if (!saleItemDraft.description.trim() || !Number.isFinite(quantity) || quantity<=0 || parseSpreadsheetCurrency(saleItemDraft.unitPrice)===null) { setSyncError('Informe produto/peça, quantidade e preço unitário válido.'); return; }
                     setQuickSaleItems(items=>[...items,{...saleItemDraft,id:crypto.randomUUID()}]);
