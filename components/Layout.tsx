@@ -328,9 +328,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         novecentos: 900, novecentas: 900
       };
       const parseSpokenAmount = (raw: string): number | null => {
-        const value = raw.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
-        if (/^\\d/.test(value)) { const parsed = Number(value.replace(/\\./g, '').replace(',', '.')); return Number.isFinite(parsed) ? parsed : null; }
-        const tokens = value.split(/\\s+e\\s+|\\s+/).filter(Boolean);
+        const value = raw.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (/^\d/.test(value)) { const parsed = Number(value.replace(/\\./g, '').replace(',', '.')); return Number.isFinite(parsed) ? parsed : null; }
+        const tokens = value.split(/\s+e\s+|\s+/).filter(Boolean);
         let total = 0; let group = 0;
         for (const token of tokens) {
           if (token === 'mil') { total += (group || 1) * 1000; group = 0; continue; }
@@ -343,7 +343,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       const parsedItems: Array<{ description: string; amount: number }> = [];
       let match: RegExpExecArray | null;
       while ((match = pricePattern.exec(normalized)) !== null) {
-        const description = match[1].trim().replace(/^(?:e|mais)\\s+/i, '').replace(/\\s+de$/i, '').trim();
+        const description = match[1].trim().replace(/^(?:e|mais)\s+/i, '').replace(/\s+de$/i, '').trim();
         const amount = parseSpokenAmount(match[2]);
         if (description && amount !== null && Number.isFinite(amount) && amount > 0 && amount <= 1000000) parsedItems.push({ description, amount });
       }
