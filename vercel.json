@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/push-due-bills",
+      "destination": "/api/push?mode=due-bills"
+    },
+    {
       "source": "/api/passkey",
       "destination": "/api/family-auth?mode=passkey"
     },
