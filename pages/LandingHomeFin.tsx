@@ -19,6 +19,35 @@ const LandingHomeFin: React.FC = () => {
   // Recovery State
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
+  // iOS keeps the layout viewport tall when the software keyboard opens.
+  // Position dialogs inside the actual visible viewport instead.
+  const modalViewportRef = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isLoginModalOpen && !isModalOpen) return;
+    const viewport = window.visualViewport;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const update = () => {
+      const modal = modalViewportRef.current;
+      if (!modal) return;
+      modal.style.top = (viewport?.offsetTop ?? 0) + 'px';
+      modal.style.left = (viewport?.offsetLeft ?? 0) + 'px';
+      modal.style.width = (viewport?.width ?? window.innerWidth) + 'px';
+      modal.style.height = (viewport?.height ?? window.innerHeight) + 'px';
+    };
+    update();
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    return () => {
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isLoginModalOpen, isModalOpen]);
+
+
   useEffect(() => {
   const updateConfig = () => {
     setConfig(saasDb.getLandingConfig());
@@ -242,8 +271,8 @@ const LandingHomeFin: React.FC = () => {
 
       {/* Modal: Access Code */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white text-gray-900 rounded-2xl shadow-2xl max-w-md w-full p-8 relative">
+        <div ref={modalViewportRef} style={{boxSizing:'border-box',paddingTop:'max(16px, env(safe-area-inset-top, 0px))',paddingBottom:'max(16px, env(safe-area-inset-bottom, 0px))',overscrollBehavior:'contain'}} className="fixed top-0 left-0 w-full h-[100dvh] bg-black/60 backdrop-blur-sm z-50 flex flex-col items-center p-4 overflow-y-auto">
+          <div className="bg-white text-gray-900 rounded-2xl shadow-2xl max-w-md w-full shrink-0 p-8 relative my-auto">
             <button 
               onClick={() => setIsModalOpen(false)}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
@@ -296,8 +325,8 @@ const LandingHomeFin: React.FC = () => {
 
       {/* Modal: Login Family Name */}
       {isLoginModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white text-gray-900 rounded-2xl shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-8 relative my-auto">
+        <div ref={modalViewportRef} style={{boxSizing:'border-box',paddingTop:'max(16px, env(safe-area-inset-top, 0px))',paddingBottom:'max(16px, env(safe-area-inset-bottom, 0px))',overscrollBehavior:'contain'}} className="fixed top-0 left-0 w-full h-[100dvh] bg-black/60 backdrop-blur-sm z-50 flex flex-col items-center p-4 overflow-y-auto">
+          <div className="bg-white text-gray-900 rounded-2xl shadow-2xl max-w-md w-full shrink-0 p-8 relative my-auto">
             <button 
               onClick={() => setIsLoginModalOpen(false)}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
@@ -319,8 +348,7 @@ const LandingHomeFin: React.FC = () => {
                     setLoginError('');
                   }}
                   placeholder="Ex: Família Silva"
-                  className={`w-full p-3 border rounded-lg focus:ring-2 outline-none ${loginError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'}`}
-                  autoFocus
+                  className={`w-full p-3 text-base border rounded-lg focus:ring-2 outline-none ${loginError ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'}`}
                 />
                 {loginError && <p className="text-red-500 text-sm mt-1">{loginError}</p>}
               </div>
