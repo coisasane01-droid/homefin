@@ -128,6 +128,53 @@ export default async function handler(req, res) {
         .map(item => ({ id: String(item.id), value: item.value.trim().slice(0, 500) }))
         .filter(item => item.value)
         .slice(0, 80);
+
+      // Correções determinísticas para dados que não podem ser "arredondados"
+      // ou trocados pela interpretação generativa.
+      const spoken = transcript.trim();
+      const spokenTire = spoken.match(/\b(1\d{2}|2\d{2})\s*\/\s*(\d{2})\s*(?:r\s*)?(\d{2})\b/i);
+      if (spokenTire) {
+        const canonicalTire = `${spokenTire[1]}/${spokenTire[2]}R${spokenTire[3]}`;
+        const tireFields = fields.filter(field => /pneu|medida|aro/i.test(field.label));
+        for (const field of tireFields) {
+          const existing = values.find(value => value.id === field.id);
+          if (existing) existing.value = canonicalTire;
+        }
+      }
+
+      const dateFields = fields.filter(field => /^(data|data do servi[cç]o|data da venda|data do lan[cç]amento)$/i.test(field.label.trim()));
+      if (dateFields.length) {
+        const todayParts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(new Date()).split('-').map(Number);
+        let targetDate = null;
+        if (/\bamanh[ãa]\b/i.test(spoken)) {
+          const date = new Date(Date.UTC(todayParts[0], todayParts[1] - 1, todayParts[2] + 1));
+          targetDate = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()];
+        } else if (/\bhoje\b/i.test(spoken)) {
+          targetDate = todayParts;
+        } else if (/\bontem\b/i.test(spoken)) {
+          const date = new Date(Date.UTC(todayParts[0], todayParts[1] - 1, todayParts[2] - 1));
+          targetDate = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()];
+        } else {
+          const brDate = spoken.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+          const isoDate = spoken.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
+          if (brDate) targetDate = [Number(brDate[3]), Number(brDate[2]), Number(brDate[1])];
+          else if (isoDate) targetDate = [Number(isoDate[1]), Number(isoDate[2]), Number(isoDate[3])];
+        }
+        if (targetDate) {
+          const [year, month, day] = targetDate;
+          const check = new Date(Date.UTC(year, month - 1, day));
+          if (check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day) {
+            const canonicalDate = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+            for (const field of dateFields) {
+              const existing = values.find(value => value.id === field.id);
+              if (existing) existing.value = canonicalDate;
+              else values.push({ id: field.id, value: canonicalDate });
+            }
+          }
+        }
+      }
       return res.status(200).json({ values });
     }
 
