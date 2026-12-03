@@ -8,14 +8,14 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
   React.useLayoutEffect(() => {
     document.getElementById('homefin-startup-splash')?.remove();
     document.getElementById('homefin-critical-startup-style')?.remove();
-    const timer = window.setTimeout(() => done.current(), 4300);
+    const timer = window.setTimeout(() => done.current(), 6000);
     return () => window.clearTimeout(timer);
   }, []);
   const particles = React.useMemo(() => Array.from({length:16}, () => ({
     left: Math.random()*100+'%',
     size: 2+Math.random()*4,
     duration: 5+Math.random()*6,
-    delay: 1.2+Math.random()*4,
+    delay: -(5+Math.random()*3),
     drift: (Math.random()-.5)*80
   })), []);
   return (
@@ -52,7 +52,7 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
 .hf-original-stage .beam{left:50%;top:50%;width:100vw;height:2px;margin:-1px 0 0 -50vw;background:linear-gradient(90deg,transparent,#d6ecff,transparent);box-shadow:0 0 18px 4px rgba(90,170,255,.8);opacity:0;transform:scaleX(0)}
 .hf-original-stage .tag{font-size:15px;letter-spacing:.02em;color:var(--tagc);text-shadow:0 0 14px rgba(70,160,255,.9);opacity:0;transform:translateY(8px)}
 .hf-original-stage .hint{position:absolute;bottom:calc(3vh + env(safe-area-inset-bottom,0px));font-size:12px;color:#7f9bd0;opacity:0}
-.hf-original-stage .m{position:absolute;bottom:-20px;border-radius:50%;background:#bfe0ff;box-shadow:0 0 10px 3px rgba(80,170,255,.9);opacity:0;pointer-events:none}
+.hf-original-stage .m{display:block;position:absolute;bottom:-20px;border-radius:50%;background:#bfe0ff;box-shadow:0 0 10px 3px rgba(80,170,255,.9);opacity:0;pointer-events:none}
 
 .hf-original-stage .play .core{animation:hfOriginal_core 1.3s ease-in .2s forwards}
 .hf-original-stage .play .glow{animation:hfOriginal_glow 1.4s ease-out 1s forwards}
@@ -78,11 +78,7 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
 @keyframes hfOriginal_float{from{translate:0 0}to{translate:0 -8px}}
 @keyframes hfOriginal_rise{to{opacity:1;transform:none}}
 @keyframes hfOriginal_drift{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--x),-110vh);opacity:0}}
-@media (prefers-reduced-motion:reduce){
-.hf-original-stage .play .glow,.hf-original-stage .play .logo,.hf-original-stage .play .halo,.hf-original-stage .play .tag,.hf-original-stage .play .hint{animation:none;opacity:1;transform:none;filter:none}
-.hf-original-stage .play .rays{animation:none;opacity:.6}
-.hf-original-stage .play .core,.hf-original-stage .play .ring,.hf-original-stage .play .beam,.hf-original-stage .play .m,.hf-original-stage .play .logo::after{display:none}
-}
+
       `}</style>
     </div>
   );
