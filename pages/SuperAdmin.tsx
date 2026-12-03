@@ -1651,6 +1651,19 @@ const SuperAdmin: React.FC = () => {
             </h2>
 
             <form onSubmit={handleUpdateLanding} className="space-y-6">
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 space-y-3">
+                <label className="block text-sm font-bold text-blue-900">Visual da página inicial</label>
+                <select value={landingConfig.appearance || 'classic'} onChange={e => setLandingConfig({...landingConfig, appearance: e.target.value === 'premium' ? 'premium' : 'classic'})} className="w-full p-3 border rounded-lg bg-white text-gray-900">
+                  <option value="classic">Clássico — visual original</option>
+                  <option value="premium">Premium — HomeFin azul LED</option>
+                </select>
+                <label className="flex items-center gap-2 text-sm text-blue-900">
+                  <input type="checkbox" checked={landingConfig.premiumEffects !== false} onChange={e => setLandingConfig({...landingConfig, premiumEffects:e.target.checked})} />
+                  Ativar efeitos luminosos e animações do modo premium
+                </label>
+                <p className="text-xs text-blue-800">Salve para aplicar a todas as famílias. Você pode voltar ao clássico a qualquer momento, mantendo as configurações anteriores.</p>
+                <a href="/#/?landingPreview=premium" target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-semibold text-blue-700 underline">Prévia premium</a>
+              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Título Principal</label>
                 <textarea
