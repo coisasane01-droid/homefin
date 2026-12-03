@@ -139,6 +139,7 @@ export default async function handler(req, res) {
         for (const field of tireFields) {
           const existing = values.find(value => value.id === field.id);
           if (existing) existing.value = canonicalTire;
+          else values.push({ id: field.id, value: canonicalTire });
         }
       }
 
