@@ -40,6 +40,8 @@ export interface Plan {
 }
 
 export interface LandingConfig {
+  appearance?: 'classic' | 'premium';
+  premiumEffects?: boolean;
   title: string;
   subtitle: string;
   buttonText: string;
