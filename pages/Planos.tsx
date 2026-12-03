@@ -1,7 +1,7 @@
 import { showNotification } from '../services/utils/notifications';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { CheckCircle2, Star, Shield, Zap, X, CreditCard, QrCode, Copy, Tag, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Star, Shield, Zap, X, CreditCard, QrCode, Copy, Tag, Loader2 } from 'lucide-react';
 import { saasDb, Plan, PaymentConfig } from '../services/saasDb';
 import { createPixPayment, createCardPayment, confirmMercadoPagoPayment, MercadoPagoPaymentResponse } from '../services/mercadoPago';
 import { initMercadoPago, CardPayment } from '@mercadopago/sdk-react';
@@ -222,12 +222,17 @@ const Planos: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-20 px-4 relative">
+    <div className="min-h-screen bg-gray-50 px-4 relative" style={{paddingTop:"calc(env(safe-area-inset-top, 0px) + 16px)",paddingBottom:"calc(env(safe-area-inset-bottom, 0px) + 24px)"}}>
       <div className="max-w-5xl mx-auto text-center">
-        <h2 className="text-4xl font-bold text-gray-900 mb-4">Escolha o plano ideal para sua família</h2>
-        <p className="text-xl text-gray-500 mb-16">Comece a organizar suas finanças hoje mesmo.</p>
+        <header className="flex items-center justify-between gap-3 mb-6">
+          <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 p-2"><ArrowLeft size={18}/> Voltar</button>
+          <img src="/homefin-icon-512.png" alt="HomeFin" className="w-12 h-12 rounded-xl object-contain"/>
+          <span className="text-xs font-semibold text-gray-500">Planos</span>
+        </header>
+        <h2 className="text-2xl sm:text-4xl font-bold text-gray-900 mb-3">Escolha o plano ideal para sua família</h2>
+        <p className="text-sm sm:text-xl text-gray-500 mb-6 sm:mb-10">Comece a organizar suas finanças hoje mesmo.</p>
 
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <div className="grid md:grid-cols-2 gap-5 max-w-4xl mx-auto">
           {[...plans]
             .filter(plan => !(location.state?.flow !== 'signup' && (currentFamilyPlan === 'free' || currentFamilyPlan === 'premium') && plan.price === 0))
             .sort((a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)))
@@ -245,7 +250,7 @@ const Planos: React.FC = () => {
               )}
               
               {plan.image && (
-                <div className="flex h-44 w-full items-center justify-center overflow-hidden bg-white p-3 sm:h-48">
+                <div className="flex h-24 w-full items-center justify-center overflow-hidden bg-white px-4 pt-5 sm:h-36">
                   <img
                     src={plan.image}
                     alt={plan.name}
@@ -254,16 +259,16 @@ const Planos: React.FC = () => {
                 </div>
               )}
               
-              <div className="p-8">
+              <div className="p-5 sm:p-8">
                 <h3 className="text-2xl font-bold text-gray-900 mb-2">{plan.name}</h3>
                 <div className="flex items-baseline justify-center gap-1 mb-6">
-                  <span className="text-5xl font-extrabold text-gray-900">
+                  <span className="text-3xl sm:text-5xl font-extrabold text-gray-900">
                     {plan.price === 0 ? 'Grátis' : `R$ ${plan.price.toFixed(2).replace('.', ',')}`}
                   </span>
                   <span className="text-gray-500">{plan.period}</span>
                 </div>
                 
-                <ul className="space-y-4 mb-8 text-left">
+                <ul className="space-y-2 mb-5 text-left">
                   {plan.features.map((feature, idx) => (
                     <li key={idx} className="flex items-center gap-3 text-gray-600">
                       <CheckCircle2 className={`w-5 h-5 ${plan.popular ? 'text-indigo-500' : 'text-gray-400'}`} />
@@ -318,8 +323,8 @@ const Planos: React.FC = () => {
 
       {/* Checkout Modal */}
       {isCheckoutOpen && selectedPlan && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden relative">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex flex-col items-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full shrink-0 my-auto overflow-hidden relative">
             <button 
               onClick={() => setIsCheckoutOpen(false)}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10"
