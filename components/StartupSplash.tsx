@@ -3,72 +3,66 @@ import React from 'react';
 type StartupSplashProps = { onComplete: () => void };
 
 const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
+  const done = React.useRef(onComplete);
+  done.current = onComplete;
   React.useEffect(() => {
-    // No iPhone, a animação não deve bloquear o acesso ao login.
-    const timeout = window.setTimeout(onComplete, 3000);
+    const timeout = window.setTimeout(() => done.current(), 3000);
     return () => window.clearTimeout(timeout);
-  }, [onComplete]);
-
+  }, []);
   return (
-    <div className="homefin-startup-splash" aria-label="HomeFin">
-      <div className="homefin-startup-center">
-        <div className="homefin-startup-wrap">
-          <div className="homefin-startup-preblur" />
-          <div className="homefin-startup-halo" />
-          <div className="homefin-startup-flash" />
-          <div className="homefin-startup-line" />
-          <div className="homefin-startup-frame" />
-          <div className="homefin-startup-logo">
-            <img src="/homefin-icon-512.png" alt="HomeFin" />
-          </div>
+    <div className="hf-original-splash" aria-label="HomeFin">
+      <div className="hf-original-center">
+        <div className="hf-original-wrap">
+          <div className="hf-original-glow" />
+          <div className="hf-original-halo" />
+          <div className="hf-original-logo"><img src="/homefin-icon-512.png" alt="HomeFin" /></div>
+          <div className="hf-original-ring" />
+          <div className="hf-original-beam" />
+          <div className="hf-original-core" />
         </div>
-        <div className="homefin-startup-tag">Suas finanças da casa, em ordem</div>
+        <div className="hf-original-tag">Suas finanças da casa, em ordem</div>
       </div>
-      <div className="homefin-startup-particles" aria-hidden="true">
-        {Array.from({ length: 24 }, (_, i) => (
-          <i key={i} style={{
-            left: `${(i * 41 + 7) % 100}%`,
-            bottom: '-10px',
-            animationDelay: `-${(i % 12) * .62}s`,
-            animationDuration: `${7.2 + (i % 5) * .55}s`,
-          }}><b style={{
-            animationDuration: `${3.8 + (i % 6) * .42}s`,
-            animationDelay: `${(i % 5) * -.4}s`,
-          }} /></i>
-        ))}
-      </div>
+      {Array.from({length:16}, (_,i) => {
+        const size = 2 + ((i*17)%40)/10;
+        const duration = 5 + ((i*13)%61)/10;
+        const phase = .15 + ((i*37)%80)/100;
+        const drift = ((i*37)%81)-40;
+        return <span aria-hidden="true" key={i} className="hf-original-particle" style={{
+          left: ((i*37+11)%100)+'%', width:size, height:size,
+          animationDuration:duration+'s', animationDelay:-(duration*phase)+'s',
+          '--hf-drift':drift+'px'
+        } as React.CSSProperties}/>;
+      })}
       <style>{`
-        .homefin-startup-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 53%,rgba(12,37,100,.18),transparent 45%),#020a1f;color:#d7e8ff}
-        .homefin-startup-center{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:34px}
-        .homefin-startup-wrap{position:relative;width:min(46vw,220px);height:min(46vw,220px)}
-        .homefin-startup-wrap>*{position:absolute;pointer-events:none}
-        .homefin-startup-preblur{left:50%;top:50%;width:220%;height:220%;margin:-110% 0 0 -110%;border-radius:50%;background:radial-gradient(circle,rgba(17,66,170,.32),rgba(8,30,82,.12) 35%,transparent 70%);filter:blur(18px);opacity:.25;animation:homefinPreblur 1.2s ease-out forwards}
-        .homefin-startup-flash{left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#d8f5ff;box-shadow:0 0 18px 8px #268cff,0 0 60px 28px rgba(22,103,255,.9);opacity:0;transform:scale(.1);animation:homefinFlash 1.15s cubic-bezier(.16,.8,.2,1) .45s forwards}
-        .homefin-startup-line{left:50%;top:50%;width:100vw;height:3px;margin:-1.5px 0 0 -50vw;background:linear-gradient(90deg,transparent,#65caff 35%,#e4f8ff 50%,#65caff 65%,transparent);box-shadow:0 0 14px 4px rgba(50,145,255,.9);opacity:0;transform:scaleX(.02);animation:homefinLine 1.1s ease-out .95s forwards}
-        .homefin-startup-frame{inset:-23%;border:2px solid rgba(70,153,255,0);border-radius:27%;opacity:0;transform:scale(.68);animation:homefinFrame 1.3s ease-out 1.15s forwards}
-        .homefin-startup-logo{inset:0;border-radius:22.5%;overflow:hidden;opacity:1;transform:translateZ(0);-webkit-transform:translateZ(0);-webkit-clip-path:circle(0% at 50% 50%);clip-path:circle(0% at 50% 50%);box-shadow:0 0 28px 12px rgba(35,125,255,.8),0 0 90px 35px rgba(24,92,235,.45);-webkit-animation:homefinLogoReveal 1.55s cubic-bezier(.2,.72,.18,1) 1.15s both;animation:homefinLogoReveal 1.55s cubic-bezier(.2,.72,.18,1) 1.15s both;will-change:clip-path,filter}
-        .homefin-startup-logo img{display:block;width:100%;height:100%;object-fit:cover}
-        .homefin-startup-logo:after{content:"";position:absolute;inset:-20% auto -20% -70%;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg);opacity:0;animation:homefinShine 1.1s ease-in-out 2.5s forwards}
-        .homefin-startup-halo{left:50%;top:50%;width:210%;height:210%;margin:-105% 0 0 -105%;border-radius:50%;background:radial-gradient(circle,rgba(40,125,255,.75),rgba(23,93,230,.3) 42%,transparent 72%);filter:blur(12px);opacity:0;-webkit-animation:homefinHalo 1.4s ease-out 1.35s both,homefinHaloPulse 2.8s ease-in-out 3s infinite alternate;animation:homefinHalo 1.4s ease-out 1.35s both,homefinHaloPulse 2.8s ease-in-out 3s infinite alternate;will-change:transform,opacity}
-        .homefin-startup-tag{font-size:15px;letter-spacing:.02em;color:#bcd8ff;text-shadow:0 0 14px rgba(70,160,255,.65);opacity:0;transform:translate3d(0,8px,0);white-space:nowrap;-webkit-animation:homefinTagIn .8s ease-out 2.35s both;animation:homefinTagIn .8s ease-out 2.35s both;will-change:transform,opacity}
-        .homefin-startup-particles{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
-        .homefin-startup-particles i{position:absolute;bottom:-10px;width:5px;height:5px;display:block;opacity:0;animation-name:homefinParticleRise;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform,opacity}
-        .homefin-startup-particles i b{display:block;width:100%;height:100%;border-radius:50%;background:#d9f2ff;box-shadow:0 0 10px 3px rgba(80,170,255,.95);animation-name:homefinParticleSway;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate;will-change:transform}
-        @keyframes homefinPreblur{0%{opacity:.08;transform:scale(.6);filter:blur(24px)}100%{opacity:.7;transform:scale(1);filter:blur(18px)}}
-        @keyframes homefinFlash{0%{opacity:0;transform:scale(.1)}28%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(13)}}
-        @keyframes homefinLine{0%{opacity:0;transform:scaleX(.02)}25%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.12)}}
-        @keyframes homefinFrame{0%{opacity:0;transform:scale(.68);border-color:rgba(70,153,255,0);box-shadow:0 0 5px rgba(45,130,255,0)}30%{opacity:.9;border-color:rgba(70,153,255,.8);box-shadow:0 0 26px rgba(45,130,255,.7)}100%{opacity:0;transform:scale(1.5);border-color:rgba(70,153,255,0);box-shadow:0 0 50px rgba(45,130,255,0)}}
-        @-webkit-keyframes homefinLogoReveal{0%{-webkit-clip-path:circle(0% at 50% 50%);filter:blur(8px)}35%{-webkit-clip-path:circle(24% at 50% 50%);filter:blur(4px)}100%{-webkit-clip-path:circle(75% at 50% 50%);filter:blur(0)}}@keyframes homefinLogoReveal{0%{clip-path:circle(0% at 50% 50%);filter:blur(8px)}35%{clip-path:circle(24% at 50% 50%);filter:blur(4px)}100%{clip-path:circle(75% at 50% 50%);filter:blur(0)}}
-        @keyframes homefinShine{0%{opacity:0;transform:skewX(-18deg) translateX(0)}20%{opacity:1}100%{opacity:0;transform:skewX(-18deg) translateX(520%)}}
-        @keyframes homefinHalo{0%{opacity:0;transform:scale(.4)}100%{opacity:.9;transform:scale(1)}}
-        @keyframes homefinHaloPulse{0%{opacity:.72;transform:scale(.96)}100%{opacity:1;transform:scale(1.08)}}
-        @keyframes homefinParticleRise{0%{transform:translate3d(0,0,0) scale(.55);opacity:0}8%{opacity:.95}18%{opacity:.95;transform:translate3d(0,-18vh,0) scale(.9)}45%{opacity:.85;transform:translate3d(0,-48vh,0) scale(1.05)}72%{opacity:.7;transform:translate3d(0,-78vh,0) scale(.8)}92%{opacity:.45}100%{transform:translate3d(0,-112vh,0) scale(.45);opacity:0}}
-        @keyframes homefinParticleSway{0%{transform:translate3d(-42px,0,0)}50%{transform:translate3d(38px,0,0)}100%{transform:translate3d(-24px,0,0)}}
-        @media(max-width:600px){.homefin-startup-wrap{width:min(70vw,340px);height:min(70vw,340px)}.homefin-startup-center{gap:42px}.homefin-startup-tag{font-size:clamp(14px,3.7vw,19px)}}
-        @media(prefers-reduced-motion:reduce){.homefin-startup-splash .homefin-startup-logo{-webkit-animation:homefinLogoReveal .65s ease-out .1s both!important;animation:homefinLogoReveal .65s ease-out .1s both!important}.homefin-startup-splash .homefin-startup-halo{-webkit-animation:homefinHalo .65s ease-out both!important;animation:homefinHalo .65s ease-out both!important}.homefin-startup-splash .homefin-startup-tag{-webkit-animation:homefinTagIn .4s ease-out .2s both!important;animation:homefinTagIn .4s ease-out .2s both!important}.homefin-startup-particles{display:block!important}}
+        .hf-original-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:#020a1f;color:#e8f0ff;box-sizing:border-box}
+        .hf-original-center{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:34px}
+        .hf-original-wrap{position:relative;width:min(46vw,220px);height:min(46vw,220px)}
+        .hf-original-wrap>*{position:absolute;pointer-events:none}
+        .hf-original-glow{left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:radial-gradient(circle,rgba(40,130,255,.75) 0,rgba(31,110,255,.3) 10%,rgba(11,42,107,.12) 24%,transparent 40%);opacity:0;transform:scale(.3);animation:hforigGlow 1.4s ease-out 1s forwards}
+        .hf-original-halo{left:50%;top:50%;width:190%;height:190%;margin:-95% 0 0 -95%;border-radius:50%;background:radial-gradient(circle,rgba(90,170,255,.85) 0,rgba(50,130,255,.35) 40%,transparent 70%);filter:blur(10px);opacity:0;animation:hforigFade 1s ease-out 1s forwards,hforigPulse 2.4s ease-in-out 2s infinite alternate}
+        .hf-original-logo{inset:0;border-radius:22.5%;overflow:hidden;opacity:0;transform:scale(.7);box-shadow:0 0 50px 8px rgba(70,160,255,.75),0 20px 60px rgba(31,123,255,.6);animation:hforigPop 1s cubic-bezier(.2,.9,.3,1) 1s forwards,hforigFloat 3.5s ease-in-out 2.3s infinite alternate}
+        .hf-original-logo img{display:block;width:100%;height:100%;object-fit:cover}
+        .hf-original-logo::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);opacity:0;animation:hforigShine .9s ease-in-out 2s forwards}
+        .hf-original-core{left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:radial-gradient(circle,#fff 0,#b5dcff 25%,rgba(60,140,255,.6) 50%,transparent 70%);opacity:0;transform:scale(0);animation:hforigCore 1.3s ease-in .2s forwards}
+        .hf-original-ring{inset:0;border-radius:22.5%;border:2px solid rgba(150,205,255,.9);box-shadow:0 0 20px rgba(80,170,255,.8);opacity:0;animation:hforigRing 1.1s ease-out 1.05s forwards}
+        .hf-original-beam{left:50%;top:50%;width:100vw;height:2px;margin:-1px 0 0 -50vw;background:linear-gradient(90deg,transparent,#d6ecff,transparent);box-shadow:0 0 18px 4px rgba(90,170,255,.8);opacity:0;transform:scaleX(0);animation:hforigBeam 1s ease-out 1s forwards}
+        .hf-original-tag{font-size:15px;letter-spacing:.02em;color:#bcd8ff;text-shadow:0 0 14px rgba(70,160,255,.9);opacity:0;transform:translateY(8px);animation:hforigTag .8s ease-out 2s forwards;text-align:center}
+        .hf-original-particle{position:absolute;bottom:-20px;display:block;border-radius:50%;background:#bfe0ff;box-shadow:0 0 10px 3px rgba(80,170,255,.9);opacity:0;pointer-events:none;animation-name:hforigDrift;animation-timing-function:linear;animation-iteration-count:infinite;z-index:1}
+        @keyframes hforigCore{0%{opacity:0;transform:scale(0)}55%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(9)}}
+        @keyframes hforigGlow{to{opacity:1;transform:scale(1)}}
+        @keyframes hforigFade{to{opacity:1}}
+        @keyframes hforigPulse{from{scale:1}to{scale:1.18}}
+        @keyframes hforigPop{0%{opacity:0;transform:scale(.7);filter:brightness(4)}60%{filter:brightness(1.4)}100%{opacity:1;transform:scale(1);filter:brightness(1)}}
+        @keyframes hforigRing{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+        @keyframes hforigBeam{0%{opacity:0;transform:scaleX(0)}30%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.2)}}
+        @keyframes hforigShine{0%{opacity:1;transform:skewX(-18deg) translateX(0)}100%{opacity:1;transform:skewX(-18deg) translateX(520%)}}
+        @keyframes hforigFloat{from{translate:0 0}to{translate:0 -8px}}
+        @keyframes hforigTag{to{opacity:1;transform:none}}
+        @keyframes hforigDrift{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--hf-drift),-110vh);opacity:0}}
+        @media(max-width:600px){.hf-original-wrap{width:min(70vw,340px);height:min(70vw,340px)}.hf-original-center{gap:42px}.hf-original-tag{font-size:clamp(14px,3.7vw,19px)}}
+        @media(prefers-reduced-motion:reduce){.hf-original-logo,.hf-original-glow,.hf-original-halo,.hf-original-tag{animation:none;opacity:1;transform:none;filter:none}.hf-original-core,.hf-original-ring,.hf-original-beam,.hf-original-particle,.hf-original-logo::after{display:none}}
       `}</style>
     </div>
   );
 };
-
 export default StartupSplash;
