@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Home, ArrowRight, Lock, CheckCircle2, Wallet, Target, Table2, Package, ShoppingCart, ChartNoAxesCombined, Camera, Mic, Cloud, Fingerprint } from 'lucide-react';
+import { Home, ArrowRight, Lock, CheckCircle2, Wallet, Target, Table, Package, ShoppingCart, BarChart3, Camera, Mic, Cloud, Fingerprint } from 'lucide-react';
 import { saasDb, LandingConfig } from '../services/saasDb';
 import LanguageSelector from '../components/LanguageSelector';
 
@@ -150,15 +150,15 @@ const LandingHomeFin: React.FC = () => {
   };
 
   const preview = new URLSearchParams(window.location.hash.split('?')[1] || '').get('landingPreview');
-  const premium = preview === 'premium' || (preview !== 'classic' && config.appearance === 'premium');
+  const premium = preview === 'premium' || (preview !== 'classic' && config.appearance !== 'classic');
   const effects = config.premiumEffects !== false;
   const features = [
     [Wallet, 'Contas e despesas', 'Organize seus pagamentos e gastos.'],
     [Target, 'Metas e sonhos', 'Planeje suas próximas conquistas.'],
-    [Table2, 'Planilhas inteligentes', 'Organize vendas, valores e comissões.'],
+    [Table, 'Planilhas inteligentes', 'Organize vendas, valores e comissões.'],
     [Package, 'Estoque', 'Controle produtos e movimentações.'],
     [ShoppingCart, 'Lista de compras', 'Planeje suas compras com praticidade.'],
-    [ChartNoAxesCombined, 'Relatórios', 'Acompanhe sua evolução financeira.'],
+    [BarChart3, 'Relatórios', 'Acompanhe sua evolução financeira.'],
     [Camera, 'Reconhecimento por foto', 'Identifique produtos com assistência inteligente.'],
     [Mic, 'Assistência por voz', 'Facilite seus lançamentos e consultas compatíveis.'],
     [Cloud, 'Sincronização', 'Acesse seus dados nos dispositivos conectados.'],
