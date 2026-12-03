@@ -82,28 +82,11 @@
       <span aria-hidden="true" style="display:block;width:8px;height:8px;border-radius:50%;background:#cceaff;box-shadow:0 0 14px 5px #348cff;opacity:.75"></span>
     </div>
     <script>
-      // Exibe a marca imediatamente, sem aguardar iframe, CSS remoto ou React.
-      (function () {
-        const splash = document.getElementById('homefin-startup-splash');
-        if (!splash) return;
-        let closed = false;
-        const closeSplash = function () {
-          if (closed) return;
-          closed = true;
-          splash.style.opacity = '0';
-          window.dispatchEvent(new Event('homefin:splash-complete'));
-          window.setTimeout(function () {
-            splash.remove();
-            document.getElementById('homefin-critical-startup-style')?.remove();
-            document.body.style.backgroundColor = '';
-          }, 260);
-        };
-        splash.addEventListener('click', closeSplash, { once: true });
-        window.addEventListener('load', function () {
-          closeSplash();
-        }, { once: true });
-        window.setTimeout(closeSplash, 2200);
-      })();
+      // React removes the cover at the exact start of the animation.
+      // Emergency fallback only, if the application fails to initialize.
+      window.setTimeout(function () {
+        document.getElementById('homefin-startup-splash')?.remove();
+      }, 15000);
     </script>
     
 <script>
