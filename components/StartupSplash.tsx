@@ -5,12 +5,27 @@ type StartupSplashProps = { onComplete: () => void };
 const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
   const done = React.useRef(onComplete);
   done.current = onComplete;
-  React.useEffect(() => {
-    const timeout = window.setTimeout(() => done.current(), 3000);
-    return () => window.clearTimeout(timeout);
+  const [playing, setPlaying] = React.useState(false);
+  React.useLayoutEffect(() => {
+    // Hand off the initial HTML cover before starting the animation clock.
+    document.getElementById('homefin-startup-splash')?.remove();
+    let frame = 0;
+    let first = 0;
+    let timeout = 0;
+    first = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => {
+        setPlaying(true);
+        timeout = window.setTimeout(() => done.current(), 4300);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timeout);
+    };
   }, []);
   return (
-    <div className="hf-original-splash" aria-label="HomeFin">
+    <div className={playing ? "hf-original-splash hf-original-playing" : "hf-original-splash"} aria-label="HomeFin">
       <div className="hf-original-center">
         <div className="hf-original-wrap">
           <div className="hf-original-glow" />
@@ -59,6 +74,8 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
         @keyframes hforigFloat{from{translate:0 0}to{translate:0 -8px}}
         @keyframes hforigTag{to{opacity:1;transform:none}}
         @keyframes hforigDrift{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--hf-drift),-110vh);opacity:0}}
+        .hf-original-splash:not(.hf-original-playing) *,.hf-original-splash:not(.hf-original-playing) *::after{animation-play-state:paused!important}
+        .hf-original-splash:not(.hf-original-playing) .hf-original-particle{visibility:hidden}
         @media(max-width:600px){.hf-original-wrap{width:min(70vw,340px);height:min(70vw,340px)}.hf-original-center{gap:42px}.hf-original-tag{font-size:clamp(14px,3.7vw,19px)}}
         @media(prefers-reduced-motion:reduce){.hf-original-logo,.hf-original-glow,.hf-original-halo,.hf-original-tag{animation:none;opacity:1;transform:none;filter:none}.hf-original-core,.hf-original-ring,.hf-original-beam,.hf-original-particle,.hf-original-logo::after{display:none}}
       `}</style>
