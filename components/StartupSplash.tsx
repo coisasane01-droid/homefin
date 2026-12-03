@@ -29,8 +29,8 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
           <i key={i} style={{
             left: `${(i * 41 + 7) % 100}%`,
             bottom: '-10px',
-            animationDelay: `${(i % 8) * .32}s`,
-            animationDuration: `${4.8 + (i % 5) * .55}s`,
+            animationDelay: `-${(i % 11) * .22}s`,
+            animationDuration: `${2.6 + (i % 5) * .24}s`,
           }}><b style={{
             animationDuration: `${1.8 + (i % 6) * .38}s`,
             animationDelay: `${(i % 5) * -.4}s`,
@@ -65,7 +65,7 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
         @keyframes homefinParticleRise{0%{transform:translate3d(0,0,0) scale(.55);opacity:0}8%{opacity:.95}18%{opacity:.95;transform:translate3d(0,-18vh,0) scale(.9)}45%{opacity:.85;transform:translate3d(0,-48vh,0) scale(1.05)}72%{opacity:.7;transform:translate3d(0,-78vh,0) scale(.8)}92%{opacity:.45}100%{transform:translate3d(0,-112vh,0) scale(.45);opacity:0}}
         @keyframes homefinParticleSway{0%{transform:translate3d(-42px,0,0)}50%{transform:translate3d(38px,0,0)}100%{transform:translate3d(-24px,0,0)}}
         @media(max-width:600px){.homefin-startup-wrap{width:min(70vw,340px);height:min(70vw,340px)}.homefin-startup-center{gap:42px}.homefin-startup-tag{font-size:clamp(14px,3.7vw,19px)}}
-        @media(prefers-reduced-motion:reduce){.homefin-startup-particles i{animation-duration:8s!important;animation-delay:0s!important}.homefin-startup-splash .homefin-startup-logo{-webkit-animation:homefinLogoIn .65s ease-out .1s both!important;animation:homefinLogoIn .65s ease-out .1s both!important}.homefin-startup-splash .homefin-startup-halo{-webkit-animation:homefinHalo .65s ease-out both!important;animation:homefinHalo .65s ease-out both!important}.homefin-startup-splash .homefin-startup-tag{-webkit-animation:homefinTagIn .4s ease-out .2s both!important;animation:homefinTagIn .4s ease-out .2s both!important}.homefin-startup-particles{display:block!important}}
+        @media(prefers-reduced-motion:reduce){.homefin-startup-splash .homefin-startup-logo{-webkit-animation:homefinLogoIn .65s ease-out .1s both!important;animation:homefinLogoIn .65s ease-out .1s both!important}.homefin-startup-splash .homefin-startup-halo{-webkit-animation:homefinHalo .65s ease-out both!important;animation:homefinHalo .65s ease-out both!important}.homefin-startup-splash .homefin-startup-tag{-webkit-animation:homefinTagIn .4s ease-out .2s both!important;animation:homefinTagIn .4s ease-out .2s both!important}.homefin-startup-particles{display:block!important}}
       `}</style>
     </div>
   );
