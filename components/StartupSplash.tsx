@@ -4,7 +4,8 @@ type StartupSplashProps = { onComplete: () => void };
 
 const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
   React.useEffect(() => {
-    const timeout = window.setTimeout(onComplete, 7200);
+    // No iPhone, a animação não deve bloquear o acesso ao login.
+    const timeout = window.setTimeout(onComplete, 3000);
     return () => window.clearTimeout(timeout);
   }, [onComplete]);
 
