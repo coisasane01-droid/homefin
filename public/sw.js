@@ -1,11 +1,16 @@
-const CACHE_NAME = 'homefin-v3';
+// Versão incrementada para forçar a atualização dos PWAs já instalados.
+const CACHE_NAME = 'homefin-v4';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith('homefin-') && key !== CACHE_NAME).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('message', (event) => {
