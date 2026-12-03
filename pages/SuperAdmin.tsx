@@ -1653,7 +1653,7 @@ const SuperAdmin: React.FC = () => {
             <form onSubmit={handleUpdateLanding} className="space-y-6">
               <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 space-y-3">
                 <label className="block text-sm font-bold text-blue-900">Visual da página inicial</label>
-                <select value={landingConfig.appearance || 'classic'} onChange={e => setLandingConfig({...landingConfig, appearance: e.target.value === 'premium' ? 'premium' : 'classic'})} className="w-full p-3 border rounded-lg bg-white text-gray-900">
+                <select value={landingConfig.appearance || 'premium'} onChange={e => setLandingConfig({...landingConfig, appearance: e.target.value === 'premium' ? 'premium' : 'classic'})} className="w-full p-3 border rounded-lg bg-white text-gray-900">
                   <option value="classic">Clássico — visual original</option>
                   <option value="premium">Premium — HomeFin azul LED</option>
                 </select>
