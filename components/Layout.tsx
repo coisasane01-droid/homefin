@@ -708,10 +708,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           `}</style>
         </div>
       )}
-      <div className="fixed bottom-24 right-4 z-[110] print:hidden md:bottom-6 md:right-6">
+      <div className="fixed bottom-[calc(7.5rem+env(safe-area-inset-bottom))] right-3 z-[35] print:hidden md:bottom-6 md:right-6 md:z-[110]">
         <button type="button" onClick={startVoiceAssistant} aria-label="Assistente de voz com IA"
-          className="flex h-14 items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-blue-600 px-5 text-white shadow-xl shadow-blue-900/25 ring-2 ring-white/80 transition hover:scale-105 active:scale-95">
-          <Mic size={21} /><span className="text-sm font-bold">Falar com IA</span>
+          className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-lg shadow-blue-900/25 ring-2 ring-white/80 transition hover:scale-105 active:scale-95 md:h-14 md:w-auto md:gap-2 md:px-5">
+          <Mic size={21} /><span className="hidden text-sm font-bold md:inline">Falar com IA</span>
         </button>
       </div>
       {voiceAssistantOpen && (
@@ -733,8 +733,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 {voiceAssistantLoading ? <Loader2 size={18} className="animate-spin"/> : voiceAssistantListening ? <MicOff size={18}/> : <Mic size={18}/>}
                 {voiceAssistantLoading ? 'Preenchendo...' : voiceAssistantListening ? 'Parar gravação' : 'Começar a falar'}
               </button>
-              <button type="button" onClick={() => setVoiceAssistantOpen(false)} disabled={voiceAssistantListening || voiceAssistantLoading}
-                className="rounded-xl border border-slate-200 px-4 py-3 font-semibold text-slate-600 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300">Fechar</button>
+              <button type="button" onClick={() => { if (voiceAssistantListening) stopVoiceAssistant(); setVoiceAssistantOpen(false); }} disabled={voiceAssistantLoading}
+                className="rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-3 font-semibold text-white shadow-md shadow-blue-900/20 transition hover:brightness-110 disabled:opacity-50">Fechar</button>
             </div>
           </section>
         </div>
