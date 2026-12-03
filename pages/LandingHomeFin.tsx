@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Home, ArrowRight, Lock, CheckCircle2 } from 'lucide-react';
+import { Home, ArrowRight, Lock, CheckCircle2, Wallet, Target, Table2, Package, ShoppingCart, ChartNoAxesCombined, Camera, Mic, Cloud, Fingerprint } from 'lucide-react';
 import { saasDb, LandingConfig } from '../services/saasDb';
 import LanguageSelector from '../components/LanguageSelector';
 
@@ -149,17 +149,73 @@ const LandingHomeFin: React.FC = () => {
     }
   };
 
+  const preview = new URLSearchParams(window.location.hash.split('?')[1] || '').get('landingPreview');
+  const premium = preview === 'premium' || (preview !== 'classic' && config.appearance === 'premium');
+  const effects = config.premiumEffects !== false;
+  const features = [
+    [Wallet, 'Contas e despesas', 'Organize seus pagamentos e gastos.'],
+    [Target, 'Metas e sonhos', 'Planeje suas próximas conquistas.'],
+    [Table2, 'Planilhas inteligentes', 'Organize vendas, valores e comissões.'],
+    [Package, 'Estoque', 'Controle produtos e movimentações.'],
+    [ShoppingCart, 'Lista de compras', 'Planeje suas compras com praticidade.'],
+    [ChartNoAxesCombined, 'Relatórios', 'Acompanhe sua evolução financeira.'],
+    [Camera, 'Reconhecimento por foto', 'Identifique produtos com assistência inteligente.'],
+    [Mic, 'Assistência por voz', 'Facilite seus lançamentos e consultas compatíveis.'],
+    [Cloud, 'Sincronização', 'Acesse seus dados nos dispositivos conectados.'],
+    [Fingerprint, 'Biometria', 'Acesso em dispositivos compatíveis.'],
+  ] as const;
   return (
-    <div 
-      className="min-h-screen font-sans flex flex-col relative bg-cover bg-center bg-no-repeat bg-fixed"
-      style={{
-  backgroundColor: config.bgColorStart || '#312e81',
-  backgroundImage: config.bannerImage
-    ? `url(${config.bannerImage})`
-    : `linear-gradient(to bottom right, ${config.bgColorStart || '#312e81'}, ${config.bgColorEnd || '#3730a3'})`,
-  color: config.textColor || '#ffffff'
-}}
-    >
+    <div className={premium ? 'hf-premium-landing min-h-screen relative flex flex-col font-sans' : 'min-h-screen font-sans flex flex-col relative bg-cover bg-center bg-no-repeat bg-fixed'}
+      style={premium ? {background:'#030b20',color:'#eaf4ff'} : {
+        backgroundColor: config.bgColorStart || '#312e81',
+        backgroundImage: config.bannerImage ? `url(${config.bannerImage})` : `linear-gradient(to bottom right, ${config.bgColorStart || '#312e81'}, ${config.bgColorEnd || '#3730a3'})`,
+        color: config.textColor || '#ffffff'
+      }}>
+      {premium ? <>
+        <style>{`
+          .hf-premium-landing{min-height:100dvh;isolation:isolate;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:radial-gradient(ellipse at 50% 12%,#102d59 0%,#030b20 52%)!important}
+          .hf-premium-light{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+          .hf-premium-light i{position:absolute;background:#8bd7ff;border-radius:50%;box-shadow:0 0 12px #298dff;opacity:.45;animation:hfLandingDrift 12s linear infinite}
+          @keyframes hfLandingDrift{from{transform:translateY(40px);opacity:.18}50%{opacity:.65}to{transform:translateY(-80px);opacity:.08}}
+          .hf-premium-logo{box-shadow:0 0 32px #168bff66,0 0 75px #1764da33}
+          .hf-premium-card{background:linear-gradient(145deg,#122746d9,#09172ee6);border:1px solid #28496b;transition:transform .25s,border-color .25s}
+          .hf-premium-card:hover{transform:translateY(-3px);border-color:#52baff}
+          .hf-premium-cta{background:linear-gradient(110deg,#1261de,#138fe3);box-shadow:0 8px 28px #1377ed55}
+          @media(prefers-reduced-motion:reduce){.hf-premium-light i{animation:none}.hf-premium-card{transition:none}}
+        `}</style>
+        {config.bannerImage && <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{zIndex:-1,backgroundImage:`linear-gradient(#030b20e8,#030b20f5),url(${config.bannerImage})`,backgroundSize:'cover',backgroundPosition:'center'}}/>}
+        {effects && <div className="hf-premium-light" aria-hidden="true">{Array.from({length:16},(_,i)=><i key={i} style={{left:((i*37+7)%100)+'%',top:((i*19+11)%100)+'%',width:2+i%3,height:2+i%3,animationDelay:-(i*.73)+'s',animationDuration:(10+i%6)+'s'}}/>)}</div>}
+        <header className="relative w-full max-w-6xl mx-auto flex items-center justify-between px-5 py-4">
+          <span className="text-sm font-bold tracking-widest text-blue-200">HOMEFIN</span>
+          <LanguageSelector />
+        </header>
+        <main className="w-full max-w-6xl mx-auto px-5 sm:px-8">
+          <section className="flex flex-col items-center text-center pt-8 pb-14 md:pt-14 md:pb-20">
+            <img src={config.logoImage || '/homefin-icon-512.png'} alt="HomeFin" className={effects?'hf-premium-logo object-contain rounded-[24%]':'object-contain rounded-[24%]'} style={{width:'min(36vw,156px)',aspectRatio:'1'}}/>
+            <p className="mt-7 text-[11px] sm:text-xs font-bold tracking-[.2em] text-sky-300 uppercase">Inteligência financeira familiar</p>
+            <h1 className="mt-4 text-4xl sm:text-6xl font-extrabold tracking-tight leading-tight">Sua vida financeira.<br/><span className="text-sky-300">Sob seu controle.</span></h1>
+            <p className="mt-5 text-base sm:text-xl text-slate-300 max-w-xl leading-relaxed">{config.subtitle || 'Organize suas contas, realize seus sonhos e transforme o futuro financeiro da sua família.'}</p>
+            <div className="mt-8 flex flex-col gap-3 w-full max-w-sm">
+              <button onClick={handleCreateAccount} className="hf-premium-cta flex items-center justify-center gap-3 text-white rounded-2xl py-4 px-5 font-bold">{config.buttonText || 'Criar minha conta grátis'}<ArrowRight size={20}/></button>
+              <button onClick={()=>setIsLoginModalOpen(true)} className="rounded-2xl border border-sky-400/40 bg-white/5 text-blue-100 py-4 font-semibold">Já tenho conta</button>
+            </div>
+            <p className="mt-5 flex items-center gap-2 text-xs text-slate-400"><Lock size={14}/> Acesso protegido por PIN</p>
+          </section>
+          <section className="border-t border-blue-300/15 pt-9 pb-12">
+            <p className="text-xs uppercase tracking-widest font-bold text-sky-300 text-center">Organização para o seu dia a dia</p>
+            <h2 className="text-2xl sm:text-4xl font-bold mt-3 mb-7 text-center">Tudo em um só lugar</h2>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              {features.map(([Icon,title,description])=><div key={title} className="hf-premium-card rounded-2xl p-4 sm:p-5"><Icon size={25} className="text-sky-300 mb-3"/><h3 className="font-bold text-sm sm:text-base text-white">{title}</h3><p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300">{description}</p></div>)}
+            </div>
+          </section>
+          <section className="hf-premium-card rounded-3xl p-6 sm:p-10 text-center mb-10">
+            <h2 className="text-2xl font-bold">Comece a organizar sua casa hoje.</h2>
+            <p className="text-slate-300 mt-3 mb-5">Contas, metas e rotina financeira da sua família em um único lugar.</p>
+            <button onClick={handleCreateAccount} className="hf-premium-cta rounded-xl px-7 py-3 font-bold text-white">{config.buttonText || 'Criar conta grátis'}</button>
+          </section>
+        </main>
+        <footer className="text-center text-xs text-slate-400 py-6">© 2026 HomeFin SaaS</footer>
+      </> : <>
       {/* Overlay for better readability if banner is present */}
       {config.bannerImage && <div className="absolute inset-0 bg-black/60 z-0"></div>}
 
@@ -268,6 +324,8 @@ const LandingHomeFin: React.FC = () => {
         </div>
       </footer>
 
+
+      </>}
 
       {/* Modal: Access Code */}
       {isModalOpen && (
