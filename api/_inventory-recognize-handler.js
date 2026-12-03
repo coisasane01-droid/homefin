@@ -67,42 +67,60 @@ export default async function handler(req, res) {
         options: Array.isArray(field?.options) ? field.options.map(value => String(value).slice(0, 80)).slice(0, 30) : []
       }));
       const ai = new GoogleGenAI({ apiKey });
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: [
-          'Você é o assistente de preenchimento de formulários do HomeFin, em português brasileiro.',
-          'Página atual: ' + String(req.body.page).slice(0, 50),
-          'Pedido falado pelo usuário: ' + transcript.trim(),
-          'Campos visíveis do formulário (use somente os IDs fornecidos): ' + JSON.stringify(fields),
-          'Interprete a fala considerando TODOS os campos visíveis fornecidos, sem depender de nomes fixos ou de uma lista pré-programada de colunas.',
-          'A página de planilhas é dinâmica: a família pode criar, renomear, excluir e reorganizar colunas a qualquer momento. Use sempre os rótulos atuais recebidos em fields como esquema oficial da planilha.',
-          'Associe cada informação falada ao campo cujo nome e significado melhor correspondam, inclusive colunas personalizadas e nomes nunca vistos antes. Exemplos: serviço, produto, pneu, medida, quantidade, preço, custo, venda, veículo, cliente, observação, comissão, data e qualquer outro rótulo criado pelo usuário.',
-          'Não presuma que uma coluna chamada “Alinhamento” ou “Balanceamento” sempre exista. Se a coluna não estiver entre os campos atuais, não a invente. Se o usuário mencionar um dado sem campo correspondente, não o coloque em campo errado.',
-          'Use os tipos dos campos: campos currency/number recebem somente número decimal com ponto; campos de texto recebem texto; datas recebem data válida; selects devem corresponder exatamente a uma opção fornecida.',
-          'Distribua várias informações de uma mesma venda em todos os campos correspondentes numa única interpretação. Preserve quantidades, unidades, medidas, marcas, modelos e observações mencionadas.',
-          'Para datas relativas como amanhã, use a data local do Brasil (America/Sao_Paulo) atual: ' + new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) + '. Retorne datas no formato YYYY-MM-DD quando o campo pedir data.',
-          'Não invente dados, não preencha campos sem correspondência clara e não execute ações nem salve. Retorne somente pares id/value dos campos que podem ser preenchidos com segurança.'
-        ].join(' '),
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              values: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: { id: { type: Type.STRING }, value: { type: Type.STRING } },
-                  required: ['id', 'value']
-                }
-              }
-            },
-            required: ['values']
-          },
-          thinkingConfig: { thinkingBudget: 0 }
+      const prompt = [
+        'Você é o assistente de preenchimento de formulários do HomeFin, em português brasileiro.',
+        'Página atual: ' + String(req.body.page).slice(0, 50),
+        'Pedido falado pelo usuário: ' + transcript.trim(),
+        'Campos visíveis do formulário (use somente os IDs fornecidos): ' + JSON.stringify(fields),
+        'Interprete a fala considerando TODOS os campos visíveis fornecidos, sem depender de nomes fixos ou de uma lista pré-programada de colunas.',
+        'A página de planilhas é dinâmica: a família pode criar, renomear, excluir e reorganizar colunas a qualquer momento. Use sempre os rótulos atuais recebidos em fields como esquema oficial da planilha.',
+        'Associe cada informação falada ao campo cujo nome e significado melhor correspondam, inclusive colunas personalizadas e nomes nunca vistos antes. Exemplos: serviço, produto, pneu, medida, quantidade, preço, custo, venda, veículo, cliente, observação, comissão, data e qualquer outro rótulo criado pelo usuário.',
+        'Não presuma que uma coluna chamada “Alinhamento” ou “Balanceamento” sempre exista. Se a coluna não estiver entre os campos atuais, não a invente. Se o usuário mencionar um dado sem campo correspondente, não o coloque em campo errado.',
+        'Use os tipos dos campos: campos currency/number recebem somente número decimal com ponto; campos de texto recebem texto; datas recebem data válida; selects devem corresponder exatamente a uma opção fornecida.',
+        'Distribua várias informações de uma mesma venda em todos os campos correspondentes numa única interpretação. Preserve quantidades, unidades, medidas, marcas, modelos e observações mencionadas.',
+        'Para datas relativas como amanhã, use a data local do Brasil (America/Sao_Paulo) atual: ' + new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) + '. Retorne datas no formato YYYY-MM-DD quando o campo pedir data.',
+        'Não invente dados, não preencha campos sem correspondência clara e não execute ações nem salve. Retorne somente pares id/value dos campos que podem ser preenchidos com segurança.'
+      ].join(' ');
+      const responseSchema = {
+        type: Type.OBJECT,
+        properties: {
+          values: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: { id: { type: Type.STRING }, value: { type: Type.STRING } },
+              required: ['id', 'value']
+            }
+          }
+        },
+        required: ['values']
+      };
+      let response = null;
+      let lastModelError = null;
+      // Tenta o modelo rápido principal e usa um modelo alternativo se houver
+      // indisponibilidade temporária. Mantém o mesmo esquema dinâmico de campos.
+      for (const model of ['gemini-2.5-flash', 'gemini-3-flash-preview']) {
+        try {
+          response = await ai.models.generateContent({
+            model,
+            contents: prompt,
+            config: {
+              responseMimeType: 'application/json',
+              responseSchema,
+              temperature: 0.1,
+              ...(model === 'gemini-2.5-flash' ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+            }
+          });
+          if (response?.text) break;
+        } catch (error) {
+          lastModelError = error;
+          console.error('Falha no modelo do assistente de voz (' + model + '):', error instanceof Error ? error.message : 'erro desconhecido');
         }
-      });
-      if (!response.text) return res.status(422).json({ error: 'A IA não conseguiu interpretar os campos.' });
+      }
+      if (!response?.text) {
+        if (lastModelError) throw lastModelError;
+        return res.status(422).json({ error: 'Não consegui identificar os campos nesta fala. Fale os dados novamente, em uma única frase.' });
+      }
       const parsed = JSON.parse(response.text);
       const allowedIds = new Set(fields.map(field => field.id));
       const values = (Array.isArray(parsed.values) ? parsed.values : [])
@@ -255,11 +273,22 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ product });
   } catch (error) {
-    console.error('Falha no reconhecimento:', error instanceof Error ? error.message : 'Erro desconhecido');
+    const detail = error instanceof Error ? error.message : String(error || 'Erro desconhecido');
+    console.error('Falha no reconhecimento:', detail);
+    if (purpose === 'form-assistant') {
+      const statusCode = /429|RESOURCE_EXHAUSTED|quota/i.test(detail) ? 429
+        : /401|403|API_KEY|PERMISSION/i.test(detail) ? 503
+        : 502;
+      return res.status(statusCode).json({
+        error: statusCode === 429
+          ? 'A IA recebeu muitas solicitações agora. Aguarde alguns segundos e tente novamente.'
+          : statusCode === 503
+            ? 'A conexão do HomeFin com a IA precisa ser verificada. Tente novamente em instantes.'
+            : 'A IA não conseguiu concluir a interpretação desta fala. Tente falar novamente, sem precisar repetir todo o cadastro.',
+      });
+    }
     return res.status(503).json({
-      error: purpose === 'form-assistant'
-        ? 'A interpretação por voz está temporariamente indisponível. Tente novamente em instantes.'
-        : 'Não foi possível analisar a foto agora. Confira sua conexão e tente novamente.',
+      error: 'Não foi possível analisar a foto agora. Confira sua conexão e tente novamente.',
     });
   }
 }
