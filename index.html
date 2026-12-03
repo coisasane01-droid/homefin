@@ -7,7 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <style id="homefin-critical-startup-style">html,body{min-height:100%;min-height:100dvh;margin:0;background:#020a1f!important}body{padding:0}#root{min-height:100vh;min-height:100dvh;background:#020a1f}#homefin-startup-splash{position:fixed;inset:0;min-height:100vh;min-height:100dvh;height:100dvh;padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:#020a1f!important}</style>
+    <style id="homefin-persistent-safe-area">html{background:#020a1f!important;overscroll-behavior-y:none}html,body{margin:0}body{background-color:#020a1f}#root{min-height:100vh;min-height:100dvh}</style>
+    <style id="homefin-critical-startup-style">html,body{min-height:100%;min-height:100dvh;margin:0;background:#020a1f!important}body{padding:0}#root{min-height:100vh;min-height:100dvh;background:#020a1f}#homefin-startup-splash{position:fixed;top:0;left:0;right:0;bottom:-120px;min-height:calc(100vh + 120px);min-height:calc(100dvh + 120px);height:calc(100dvh + 120px);padding:0;box-sizing:border-box;background:#020a1f!important}</style>
     <title id="app-title">HomeFin Residencial</title>
     <meta id="app-theme-color" name="theme-color" content="#020a1f" />
     <meta name="description" content="Controle Financeiro Residencial Completo" />
@@ -65,7 +66,7 @@
   </head>
   <body style="background:#020a1f" class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-200">
     <div id="homefin-startup-splash" role="status" aria-label="Abrindo HomeFin"
-      style="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;height:100dvh;padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:#020a1f!important;opacity:1;transition:opacity .25s ease;">
+      style="position:fixed;top:0;left:0;right:0;bottom:-120px;z-index:2147483647;display:flex;align-items:center;justify-content:center;min-height:calc(100vh + 120px);min-height:calc(100dvh + 120px);height:calc(100dvh + 120px);padding:0;box-sizing:border-box;background:#020a1f!important;opacity:1;transition:opacity .25s ease;">
       <img src="/homefin-icon-512.png?v=4" alt="HomeFin"
         width="176" height="176"
         fetchpriority="high" decoding="sync"
