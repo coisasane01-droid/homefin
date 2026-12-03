@@ -1709,11 +1709,14 @@ const handleSave = async () => {
         </div>
       )}
 
-      {historyOpen && <div role="dialog" aria-modal="true" aria-label="Planilhas" className="fixed inset-0 z-[105] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm"><section className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-2xl dark:border-gray-700 dark:bg-gray-800 sm:p-6">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Planilhas</h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Pesquise por nome, mês ou ano.</p>
+      {historyOpen && <div role="dialog" aria-modal="true" aria-label="Planilhas" className="fixed inset-0 z-[105] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm"><section className="relative max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-2xl dark:border-gray-700 dark:bg-gray-800 sm:p-6">
+        <div className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 flex flex-col gap-3 border-b border-gray-200 bg-white/95 px-4 pb-4 pt-4 backdrop-blur sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6 dark:border-gray-700 dark:bg-gray-800/95">
+          <div className="flex items-start justify-between gap-3 pr-12">
+            <div>
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Planilhas</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Pesquise por nome, mês ou ano.</p>
+            </div>
+            <button type="button" aria-label="Fechar histórico de planilhas" onClick={() => setHistoryOpen(false)} className="absolute right-3 top-3 z-30 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-600 px-3 text-sm font-bold text-white shadow-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 sm:right-4 sm:top-4">✕</button>
           </div>
           <label className="relative block w-full sm:max-w-xs">
             <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -1724,7 +1727,6 @@ const handleSave = async () => {
               className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-white"
             />
           </label>
-          <button type="button" onClick={() => setHistoryOpen(false)} className="inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">Fechar</button>
         </div>
         {loading ? (
           <div className="flex items-center gap-2 py-6 text-sm text-gray-500">
