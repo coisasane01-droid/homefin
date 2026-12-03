@@ -69,7 +69,15 @@ const emptyRow = (columns: SpreadsheetColumn[]): SpreadsheetRow => ({
   cells: Object.fromEntries(columns.map((column) => [column.id, isSpreadsheetDateColumn(column) ? getTodaySpreadsheetDate() : ''])),
 });
 
-const formatDate = (value: string) => new Date(value).toLocaleDateString('pt-BR');
+const formatDate = (value: string) => {
+  const raw = String(value || '').trim();
+  // Datas ISO sem horário devem ser interpretadas como calendário local,
+  // não como meia-noite UTC (que no Brasil pode voltar um dia).
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (isoDate) return `${isoDate[3]}/${isoDate[2]}/${isoDate[1]}`;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? raw : parsed.toLocaleDateString('pt-BR');
+};
 const formatSpreadsheetTotal = (value: number | null) =>
   value === null ? 'Corrija os valores' : formatCurrency(value);
 
