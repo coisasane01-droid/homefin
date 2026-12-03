@@ -290,12 +290,17 @@ const Settings: React.FC = () => {
   };
 
   useEffect(() => {
-    if (settings.theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [settings.theme]);
+    if (!settingsLoaded.current) return;
+    const root = document.documentElement;
+    root.classList.toggle('dark', settings.theme === 'dark');
+    const hex = colors[settings.primaryColor as keyof typeof colors] || colors.indigo;
+    root.style.setProperty('--primary-50', hex + '1a');
+    root.style.setProperty('--primary-100', hex + '33');
+    root.style.setProperty('--primary-500', hex);
+    root.style.setProperty('--primary-600', hex);
+    root.style.setProperty('--primary-700', hex);
+    window.dispatchEvent(new CustomEvent('homefin-appearance-updated', {detail: {theme:settings.theme, primaryColor:settings.primaryColor}}));
+  }, [settings.theme, settings.primaryColor]);
 
   const handleSave = async () => {
     setSettingsSuccess(false);
