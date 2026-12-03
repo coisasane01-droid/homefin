@@ -79,10 +79,7 @@
   <body style="background:#020a1f" class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-200">
     <div id="homefin-startup-splash" role="status" aria-label="Abrindo HomeFin"
       style="position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:100svh;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:0;box-sizing:border-box;background:#020a1f!important;opacity:1;transition:opacity .25s ease;">
-      <img src="/homefin-icon-512.png?v=4" alt="HomeFin"
-        width="176" height="176"
-        fetchpriority="high" decoding="sync"
-        style="display:block;width:min(42vw,176px);height:auto;aspect-ratio:1;object-fit:contain;border-radius:22.5%;box-shadow:0 0 28px 12px rgba(35,125,255,.45);" />
+      <span aria-hidden="true" style="display:block;width:8px;height:8px;border-radius:50%;background:#cceaff;box-shadow:0 0 14px 5px #348cff;opacity:.75"></span>
     </div>
     <script>
       // Exibe a marca imediatamente, sem aguardar iframe, CSS remoto ou React.
@@ -103,7 +100,7 @@
         };
         splash.addEventListener('click', closeSplash, { once: true });
         window.addEventListener('load', function () {
-          window.setTimeout(closeSplash, 350);
+          closeSplash();
         }, { once: true });
         window.setTimeout(closeSplash, 2200);
       })();
