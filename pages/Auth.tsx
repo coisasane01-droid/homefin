@@ -338,7 +338,13 @@ const Auth: React.FC = () => {
   const hasBackground = !!settings?.backgroundImage;
 
   return (
-    <div className={`min-h-screen flex flex-col items-center justify-center px-4 py-6 transition-all duration-500 relative overflow-hidden ${hasBackground ? 'bg-gray-900' : 'bg-gray-50 dark:bg-gray-900'}`}>
+    <div className={`min-h-screen flex flex-col items-center px-4 transition-all duration-500 relative overflow-hidden ${hasBackground ? 'bg-gray-900' : 'bg-gray-50 dark:bg-gray-900'}`}
+      style={{
+        minHeight: '100dvh',
+        boxSizing: 'border-box',
+        paddingTop: 'calc(env(safe-area-inset-top, 0px) + 24px)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)',
+      }}>
       {/* Background Image Layer */}
       {hasBackground && (
         <div 
@@ -356,9 +362,9 @@ const Auth: React.FC = () => {
       {hasBackground && <div className="absolute inset-0 bg-gradient-to-br from-slate-950/45 via-slate-900/25 to-black/50 backdrop-blur-[4px] z-0" />}
 
       <div 
-        className={`w-full relative z-10 transition-all duration-500 relative overflow-hidden ${
+        className={`w-full shrink-0 my-auto relative z-10 transition-all duration-500 overflow-hidden ${
             settings?.cardFullScreen 
-                ? 'min-h-screen flex flex-col items-center justify-center p-8' 
+                ? 'flex flex-col items-center justify-center p-8' 
                 : 'max-w-[430px] bg-white/20 backdrop-blur-2xl backdrop-saturate-150 border border-white/35 p-7 sm:p-8 rounded-[2.25rem] shadow-[0_24px_80px_rgba(0,0,0,0.28)] ring-1 ring-white/15'
         } ${!hasBackground ? 'max-w-sm' : ''}`}
         style={{
