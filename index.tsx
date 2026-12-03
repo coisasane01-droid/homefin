@@ -94,28 +94,22 @@ if ('serviceWorker' in navigator) {
       console.log('HomeFin Service Worker registrado:', registration.scope);
 
       const activateUpdate = (worker: ServiceWorker | null) => {
-        if (worker && navigator.serviceWorker.controller) {
+        if (worker && worker.state !== 'activated' && navigator.serviceWorker.controller) {
           worker.postMessage('SKIP_WAITING');
         }
       };
 
-      if (registration.waiting) {
-        activateUpdate(registration.waiting);
-      }
-
       registration.addEventListener('updatefound', () => {
         const newWorker = registration.installing;
-
         if (!newWorker) return;
-
         newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed') {
-            activateUpdate(newWorker);
-          }
+          if (newWorker.state === 'installed') activateUpdate(newWorker);
         });
       });
 
+      // Solicita a versão mais recente sempre que o PWA abre.
       await registration.update();
+      if (registration.waiting) activateUpdate(registration.waiting);
     } catch (error) {
       console.error('Erro ao registrar/atualizar Service Worker:', error);
     }
