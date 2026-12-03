@@ -28,8 +28,8 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
         {Array.from({ length: 24 }, (_, i) => (
           <i key={i} style={{
             left: `${(i * 41 + 7) % 100}%`,
-            animationDelay: `${2.8 + (i % 8) * .43}s`,
-            animationDuration: `${4 + (i % 5)}s`,
+            animationDelay: `${.12 + (i % 8) * .18}s`,
+            animationDuration: `${4.5 + (i % 5) * .55}s`,
             ['--drift' as any]: `${((i * 17) % 90) - 45}px`,
           }} />
         ))}
@@ -49,7 +49,7 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
         .homefin-startup-halo{left:50%;top:50%;width:210%;height:210%;margin:-105% 0 0 -105%;border-radius:50%;background:radial-gradient(circle,rgba(40,125,255,.75),rgba(23,93,230,.3) 42%,transparent 72%);filter:blur(12px);opacity:0;-webkit-animation:homefinHalo 1.4s ease-out 1.35s both,homefinHaloPulse 2.8s ease-in-out 3s infinite alternate;animation:homefinHalo 1.4s ease-out 1.35s both,homefinHaloPulse 2.8s ease-in-out 3s infinite alternate;will-change:transform,opacity}
         .homefin-startup-tag{font-size:15px;letter-spacing:.02em;color:#bcd8ff;text-shadow:0 0 14px rgba(70,160,255,.65);opacity:0;transform:translate3d(0,8px,0);white-space:nowrap;-webkit-animation:homefinTagIn .8s ease-out 2.35s both;animation:homefinTagIn .8s ease-out 2.35s both;will-change:transform,opacity}
         .homefin-startup-particles{position:absolute;inset:0;pointer-events:none}
-        .homefin-startup-particles i{position:absolute;bottom:-12px;width:3px;height:3px;border-radius:50%;background:#bfe5ff;box-shadow:0 0 9px 3px rgba(80,170,255,.9);opacity:0;animation:homefinParticleRise var(--duration,5s) linear var(--delay,3s) infinite}
+        .homefin-startup-particles i{position:absolute;bottom:-12px;width:4px;height:4px;border-radius:50%;background:#d9f2ff;box-shadow:0 0 10px 3px rgba(80,170,255,.95);opacity:0;animation:homefinParticleRise var(--duration,5s) linear var(--delay,.2s) infinite;will-change:transform,opacity}
         .homefin-startup-particles i:nth-child(3n){--duration:7s}.homefin-startup-particles i:nth-child(3n + 1){--duration:5s}
         @keyframes homefinPreblur{0%{opacity:.08;transform:scale(.6);filter:blur(24px)}100%{opacity:.7;transform:scale(1);filter:blur(18px)}}
         @keyframes homefinFlash{0%{opacity:0;transform:scale(.1)}28%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(13)}}
@@ -62,7 +62,7 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
         @keyframes homefinTagIn{to{opacity:1;transform:translateY(0)}}
         @keyframes homefinParticleRise{0%{transform:translate(0,0);opacity:0}12%{opacity:.9}85%{opacity:.65}100%{transform:translate(var(--drift,0),-105vh);opacity:0}}
         @media(max-width:600px){.homefin-startup-wrap{width:min(66vw,340px);height:min(66vw,340px)}.homefin-startup-center{gap:42px}.homefin-startup-tag{font-size:clamp(14px,3.7vw,19px)}}
-        @media(prefers-reduced-motion:reduce){.homefin-startup-splash .homefin-startup-logo{-webkit-animation:homefinLogoIn .65s ease-out .1s both!important;animation:homefinLogoIn .65s ease-out .1s both!important}.homefin-startup-splash .homefin-startup-halo{-webkit-animation:homefinHalo .65s ease-out both!important;animation:homefinHalo .65s ease-out both!important}.homefin-startup-splash .homefin-startup-tag{-webkit-animation:homefinTagIn .4s ease-out .2s both!important;animation:homefinTagIn .4s ease-out .2s both!important}.homefin-startup-particles{display:none!important}}
+        @media(prefers-reduced-motion:reduce){.homefin-startup-particles i{animation-duration:8s!important;animation-delay:0s!important}.homefin-startup-splash .homefin-startup-logo{-webkit-animation:homefinLogoIn .65s ease-out .1s both!important;animation:homefinLogoIn .65s ease-out .1s both!important}.homefin-startup-splash .homefin-startup-halo{-webkit-animation:homefinHalo .65s ease-out both!important;animation:homefinHalo .65s ease-out both!important}.homefin-startup-splash .homefin-startup-tag{-webkit-animation:homefinTagIn .4s ease-out .2s both!important;animation:homefinTagIn .4s ease-out .2s both!important}.homefin-startup-particles{display:block!important}}
       `}</style>
     </div>
   );
