@@ -733,8 +733,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 {voiceAssistantLoading ? <Loader2 size={18} className="animate-spin"/> : voiceAssistantListening ? <MicOff size={18}/> : <Mic size={18}/>}
                 {voiceAssistantLoading ? 'Preenchendo...' : voiceAssistantListening ? 'Parar gravação' : 'Começar a falar'}
               </button>
-              <button type="button" onClick={() => { if (voiceAssistantListening) stopVoiceAssistant(); setVoiceAssistantOpen(false); }} disabled={voiceAssistantLoading}
-                className="rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-3 font-semibold text-white shadow-md shadow-blue-900/20 transition hover:brightness-110 disabled:opacity-50">Fechar</button>
+              <button type="button" onClick={() => { if (voiceAssistantListening) stopVoiceAssistant(); setVoiceAssistantLoading(false); setVoiceAssistantOpen(false); }}
+                style={{ background: 'linear-gradient(105deg, #7c3aed 0%, #2563eb 100%)', color: '#ffffff', opacity: 1, border: '1px solid rgba(255,255,255,.35)' }}
+                className="shrink-0 rounded-xl px-5 py-3 font-bold text-white shadow-lg shadow-blue-900/25 transition hover:brightness-110 active:scale-[.98]">Fechar</button>
             </div>
           </section>
         </div>
