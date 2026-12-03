@@ -28,7 +28,8 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
         {Array.from({ length: 24 }, (_, i) => (
           <i key={i} style={{
             left: `${(i * 41 + 7) % 100}%`,
-            top: '100%',
+            ['--start-x' as any]: `${(i * 41 + 7) % 100}%`,
+            bottom: '-12px',
             animationDelay: `${.12 + (i % 8) * .18}s`,
             animationDuration: `${4.5 + (i % 5) * .55}s`,
             ['--drift' as any]: `${((i * 17) % 90) - 45}px`,
@@ -49,8 +50,8 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
         .homefin-startup-logo:after{content:"";position:absolute;inset:-20% auto -20% -70%;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg);opacity:0;animation:homefinShine 1.1s ease-in-out 2.5s forwards}
         .homefin-startup-halo{left:50%;top:50%;width:210%;height:210%;margin:-105% 0 0 -105%;border-radius:50%;background:radial-gradient(circle,rgba(40,125,255,.75),rgba(23,93,230,.3) 42%,transparent 72%);filter:blur(12px);opacity:0;-webkit-animation:homefinHalo 1.4s ease-out 1.35s both,homefinHaloPulse 2.8s ease-in-out 3s infinite alternate;animation:homefinHalo 1.4s ease-out 1.35s both,homefinHaloPulse 2.8s ease-in-out 3s infinite alternate;will-change:transform,opacity}
         .homefin-startup-tag{font-size:15px;letter-spacing:.02em;color:#bcd8ff;text-shadow:0 0 14px rgba(70,160,255,.65);opacity:0;transform:translate3d(0,8px,0);white-space:nowrap;-webkit-animation:homefinTagIn .8s ease-out 2.35s both;animation:homefinTagIn .8s ease-out 2.35s both;will-change:transform,opacity}
-        .homefin-startup-particles{position:absolute;inset:0;pointer-events:none}
-        .homefin-startup-particles i{position:absolute;top:100%;width:4px;height:4px;border-radius:50%;background:#d9f2ff;box-shadow:0 0 10px 3px rgba(80,170,255,.95);opacity:0;animation:homefinParticleRise 5s linear .2s infinite;will-change:top,transform,opacity}
+        .homefin-startup-particles{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+        .homefin-startup-particles i{position:absolute;bottom:-12px;width:4px;height:4px;border-radius:50%;background:#d9f2ff;box-shadow:0 0 10px 3px rgba(80,170,255,.95);opacity:0;animation:homefinParticleRise 5s linear .2s infinite;will-change:bottom,left,opacity}
         .homefin-startup-particles i:nth-child(3n){--duration:7s}.homefin-startup-particles i:nth-child(3n + 1){--duration:5s}
         @keyframes homefinPreblur{0%{opacity:.08;transform:scale(.6);filter:blur(24px)}100%{opacity:.7;transform:scale(1);filter:blur(18px)}}
         @keyframes homefinFlash{0%{opacity:0;transform:scale(.1)}28%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(13)}}
@@ -61,7 +62,7 @@ const StartupSplash: React.FC<StartupSplashProps> = ({ onComplete }) => {
         @keyframes homefinHalo{0%{opacity:0;transform:scale(.4)}100%{opacity:.9;transform:scale(1)}}
         @keyframes homefinHaloPulse{from{opacity:.55;transform:scale(.92)}to{opacity:.95;transform:scale(1.08)}}
         @keyframes homefinTagIn{to{opacity:1;transform:translateY(0)}}
-        @keyframes homefinParticleRise{0%{top:100%;transform:translate3d(0,0,0) scale(.55);opacity:0}8%{opacity:.9}24%{top:76%;transform:translate3d(calc(var(--drift,0px)*-.7),0,0) scale(.9)}48%{top:51%;transform:translate3d(calc(var(--drift,0px)*.55),0,0) scale(1.05);opacity:.8}72%{top:26%;transform:translate3d(calc(var(--drift,0px)*-.35),0,0) scale(.8);opacity:.7}92%{opacity:.5}100%{top:-8%;transform:translate3d(var(--drift,0px),0,0) scale(.45);opacity:0}}
+        @keyframes homefinParticleRise{0%{bottom:-12px;left:var(--start-x,0%);opacity:0}8%{opacity:.95}22%{bottom:22vh;left:calc(var(--start-x,0%) + var(--drift,0px)*-.55)}42%{bottom:44vh;left:calc(var(--start-x,0%) + var(--drift,0px)*.35);opacity:.85}62%{bottom:66vh;left:calc(var(--start-x,0%) + var(--drift,0px)*-.25);opacity:.8}82%{bottom:88vh;left:calc(var(--start-x,0%) + var(--drift,0px)*.7);opacity:.65}100%{bottom:112vh;left:calc(var(--start-x,0%) + var(--drift,0px));opacity:0}}8%{opacity:.9}24%{top:76%;transform:translate3d(calc(var(--drift,0px)*-.7),0,0) scale(.9)}48%{top:51%;transform:translate3d(calc(var(--drift,0px)*.55),0,0) scale(1.05);opacity:.8}72%{top:26%;transform:translate3d(calc(var(--drift,0px)*-.35),0,0) scale(.8);opacity:.7}92%{opacity:.5}100%{top:-8%;transform:translate3d(var(--drift,0px),0,0) scale(.45);opacity:0}}
         @media(max-width:600px){.homefin-startup-wrap{width:min(66vw,340px);height:min(66vw,340px)}.homefin-startup-center{gap:42px}.homefin-startup-tag{font-size:clamp(14px,3.7vw,19px)}}
         @media(prefers-reduced-motion:reduce){.homefin-startup-particles i{animation-duration:8s!important;animation-delay:0s!important}.homefin-startup-splash .homefin-startup-logo{-webkit-animation:homefinLogoIn .65s ease-out .1s both!important;animation:homefinLogoIn .65s ease-out .1s both!important}.homefin-startup-splash .homefin-startup-halo{-webkit-animation:homefinHalo .65s ease-out both!important;animation:homefinHalo .65s ease-out both!important}.homefin-startup-splash .homefin-startup-tag{-webkit-animation:homefinTagIn .4s ease-out .2s both!important;animation:homefinTagIn .4s ease-out .2s both!important}.homefin-startup-particles{display:block!important}}
       `}</style>
