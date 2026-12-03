@@ -2,6 +2,7 @@ import { showNotification } from '../services/utils/notifications';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Star, Shield, Zap, X, CreditCard, QrCode, Copy, Tag, Loader2 } from 'lucide-react';
+import { db } from '../services/db';
 import { saasDb, Plan, PaymentConfig } from '../services/saasDb';
 import { createPixPayment, createCardPayment, confirmMercadoPagoPayment, MercadoPagoPaymentResponse } from '../services/mercadoPago';
 import { initMercadoPago, CardPayment } from '@mercadopago/sdk-react';
@@ -9,6 +10,14 @@ import { initMercadoPago, CardPayment } from '@mercadopago/sdk-react';
 const Planos: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  useEffect(() => {
+    let active = true;
+    const familyId = localStorage.getItem('homefin_current_family_id');
+    if (familyId && familyId !== 'v1' && location.state?.flow !== 'signup') {
+      void db.getSettings().then(s => { if (active) document.documentElement.classList.toggle('dark', s.theme === 'dark'); }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [location.state]);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
@@ -222,15 +231,15 @@ const Planos: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 relative" style={{paddingTop:"calc(env(safe-area-inset-top, 0px) + 16px)",paddingBottom:"calc(env(safe-area-inset-bottom, 0px) + 24px)"}}>
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 px-4 relative" style={{paddingTop:"calc(env(safe-area-inset-top, 0px) + 16px)",paddingBottom:"calc(env(safe-area-inset-bottom, 0px) + 24px)"}}>
       <div className="max-w-5xl mx-auto text-center">
         <header className="flex items-center justify-between gap-3 mb-6">
-          <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 p-2"><ArrowLeft size={18}/> Voltar</button>
+          <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-300 p-2"><ArrowLeft size={18}/> Voltar</button>
           <img src="/homefin-icon-512.png" alt="HomeFin" className="w-12 h-12 rounded-xl object-contain"/>
-          <span className="text-xs font-semibold text-gray-500">Planos</span>
+          <span className="text-xs font-semibold text-gray-500 dark:text-slate-400">Planos</span>
         </header>
-        <h2 className="text-2xl sm:text-4xl font-bold text-gray-900 mb-3">Escolha o plano ideal para sua família</h2>
-        <p className="text-sm sm:text-xl text-gray-500 mb-6 sm:mb-10">Comece a organizar suas finanças hoje mesmo.</p>
+        <h2 className="text-2xl sm:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-3">Escolha o plano ideal para sua família</h2>
+        <p className="text-sm sm:text-xl text-gray-500 dark:text-slate-400 mb-6 sm:mb-10">Comece a organizar suas finanças hoje mesmo.</p>
 
         <div className="grid md:grid-cols-2 gap-5 max-w-4xl mx-auto">
           {[...plans]
@@ -241,7 +250,7 @@ const Planos: React.FC = () => {
             return (
             <div 
               key={plan.id}
-              className={`relative bg-white rounded-3xl shadow-xl overflow-hidden border-2 transition-transform hover:scale-105 ${plan.popular ? 'border-indigo-500 ring-4 ring-indigo-500/10' : 'border-transparent'}`}
+              className={`relative bg-white dark:bg-slate-900 rounded-3xl shadow-xl overflow-hidden border-2 transition-transform hover:scale-105 ${plan.popular ? 'border-indigo-500 ring-4 ring-indigo-500/10' : 'border-transparent'}`}
             >
               {plan.popular && (
                 <div className="absolute top-0 right-0 bg-indigo-500 text-white text-xs font-bold px-3 py-1 rounded-bl-xl uppercase tracking-wider z-10">
@@ -260,18 +269,18 @@ const Planos: React.FC = () => {
               )}
               
               <div className="p-5 sm:p-8">
-                <h3 className="text-2xl font-bold text-gray-900 mb-2">{plan.name}</h3>
+                <h3 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-2">{plan.name}</h3>
                 <div className="flex items-baseline justify-center gap-1 mb-6">
-                  <span className="text-3xl sm:text-5xl font-extrabold text-gray-900">
+                  <span className="text-3xl sm:text-5xl font-extrabold text-gray-900 dark:text-slate-100">
                     {plan.price === 0 ? 'Grátis' : `R$ ${plan.price.toFixed(2).replace('.', ',')}`}
                   </span>
-                  <span className="text-gray-500">{plan.period}</span>
+                  <span className="text-gray-500 dark:text-slate-400">{plan.period}</span>
                 </div>
                 
                 <ul className="space-y-2 mb-5 text-left">
                   {plan.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-center gap-3 text-gray-600">
-                      <CheckCircle2 className={`w-5 h-5 ${plan.popular ? 'text-indigo-500' : 'text-gray-400'}`} />
+                    <li key={idx} className="flex items-center gap-3 text-gray-600 dark:text-slate-300">
+                      <CheckCircle2 className={`w-5 h-5 ${plan.popular ? 'text-indigo-500' : 'text-gray-400 dark:text-slate-400'}`} />
                       {feature}
                     </li>
                   ))}
@@ -285,7 +294,7 @@ const Planos: React.FC = () => {
                       ? 'bg-green-100 text-green-800 cursor-default'
                       : plan.popular
                         ? 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/30'
-                        : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
+                        : 'bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-slate-100 hover:bg-gray-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   {isCurrentPlan ? 'Plano ativo' : plan.cta}
@@ -298,24 +307,24 @@ const Planos: React.FC = () => {
 
         <div className="mt-16 grid md:grid-cols-3 gap-8 text-left max-w-4xl mx-auto">
           <div className="flex gap-4">
-            <div className="bg-green-100 p-3 rounded-xl h-fit text-green-600"><Shield /></div>
+            <div className="bg-green-100 p-3 rounded-xl h-fit text-green-600 dark:text-green-400"><Shield /></div>
             <div>
-              <h4 className="font-bold text-gray-900">Seguro e Privado</h4>
-              <p className="text-sm text-gray-500">Seus dados são criptografados e armazenados localmente no seu dispositivo.</p>
+              <h4 className="font-bold text-gray-900 dark:text-slate-100">Seguro e Privado</h4>
+              <p className="text-sm text-gray-500 dark:text-slate-400">Seus dados são criptografados e armazenados localmente no seu dispositivo.</p>
             </div>
           </div>
           <div className="flex gap-4">
             <div className="bg-amber-100 p-3 rounded-xl h-fit text-amber-600"><Star /></div>
             <div>
-              <h4 className="font-bold text-gray-900">Sem Compromisso</h4>
-              <p className="text-sm text-gray-500">Cancele a qualquer momento. Sem taxas escondidas.</p>
+              <h4 className="font-bold text-gray-900 dark:text-slate-100">Sem Compromisso</h4>
+              <p className="text-sm text-gray-500 dark:text-slate-400">Cancele a qualquer momento. Sem taxas escondidas.</p>
             </div>
           </div>
           <div className="flex gap-4">
             <div className="bg-blue-100 p-3 rounded-xl h-fit text-blue-600"><Zap /></div>
             <div>
-              <h4 className="font-bold text-gray-900">Configuração Rápida</h4>
-              <p className="text-sm text-gray-500">Comece a usar em menos de 2 minutos.</p>
+              <h4 className="font-bold text-gray-900 dark:text-slate-100">Configuração Rápida</h4>
+              <p className="text-sm text-gray-500 dark:text-slate-400">Comece a usar em menos de 2 minutos.</p>
             </div>
           </div>
         </div>
@@ -324,10 +333,10 @@ const Planos: React.FC = () => {
       {/* Checkout Modal */}
       {isCheckoutOpen && selectedPlan && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex flex-col items-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full shrink-0 my-auto overflow-hidden relative">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full shrink-0 my-auto overflow-hidden relative">
             <button 
               onClick={() => setIsCheckoutOpen(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10"
+              className="absolute top-4 right-4 text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200 z-10"
             >
               <X size={24} />
             </button>
@@ -339,8 +348,8 @@ const Planos: React.FC = () => {
 
             <div className="p-4">
               {/* Discount Code Input */}
-              <div className="mb-4 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-2 flex items-center gap-1">
+              <div className="mb-4 bg-gray-50 dark:bg-slate-950 p-3 rounded-xl border border-gray-200 dark:border-slate-700">
+                <label className="block text-xs font-bold text-gray-500 dark:text-slate-400 uppercase mb-2 flex items-center gap-1">
                   <Tag size={12} /> Cupom de Desconto
                 </label>
                 <div className="flex gap-2">
@@ -349,7 +358,7 @@ const Planos: React.FC = () => {
                     value={discountCode}
                     onChange={(e) => setDiscountCode(e.target.value.toUpperCase())}
                     placeholder="CÓDIGO"
-                    className="flex-1 p-2 border rounded-lg text-sm uppercase font-mono"
+                    className="flex-1 p-2 border rounded-lg text-base uppercase font-mono dark:bg-slate-800 dark:border-slate-600 dark:text-white"
                   />
                   <button 
                     onClick={handleApplyDiscount}
@@ -359,43 +368,43 @@ const Planos: React.FC = () => {
                   </button>
                 </div>
                 {discountMessage && (
-                  <p className={`text-xs mt-2 ${appliedDiscount ? 'text-green-600 font-bold' : 'text-red-500'}`}>
+                  <p className={`text-xs mt-2 ${appliedDiscount ? 'text-green-600 dark:text-green-400 font-bold' : 'text-red-500 dark:text-red-400'}`}>
                     {discountMessage}
                   </p>
                 )}
               </div>
 
-              <div className="flex justify-between items-center mb-4 pb-4 border-b border-gray-100">
+              <div className="flex justify-between items-center mb-4 pb-4 border-b border-gray-100 dark:border-slate-700">
                 <div>
-                  <p className="text-xs text-gray-500">Total a pagar</p>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Total a pagar</p>
                   <div className="flex items-baseline gap-2">
                     {appliedDiscount ? (
                       <>
-                        <span className="text-sm text-gray-400 line-through">R$ {selectedPlan.price.toFixed(2).replace('.', ',')}</span>
-                        <span className="text-2xl font-bold text-green-600">
+                        <span className="text-sm text-gray-400 dark:text-slate-400 line-through">R$ {selectedPlan.price.toFixed(2).replace('.', ',')}</span>
+                        <span className="text-2xl font-bold text-green-600 dark:text-green-400">
                           R$ {(selectedPlan.price * (1 - appliedDiscount / 100)).toFixed(2).replace('.', ',')}
                         </span>
                       </>
                     ) : (
-                      <p className="text-2xl font-bold text-gray-900">R$ {selectedPlan.price.toFixed(2).replace('.', ',')}</p>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-slate-100">R$ {selectedPlan.price.toFixed(2).replace('.', ',')}</p>
                     )}
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] text-gray-500 uppercase tracking-wide">Plano</p>
-                  <p className="font-medium text-indigo-600 text-sm">{selectedPlan.name}</p>
+                  <p className="text-[10px] text-gray-500 dark:text-slate-400 uppercase tracking-wide">Plano</p>
+                  <p className="font-medium text-indigo-600 dark:text-indigo-300 text-sm">{selectedPlan.name}</p>
                 </div>
               </div>
 
               <div className="mb-4">
-                <label className="block text-xs font-medium text-gray-700 mb-2">Forma de Pagamento</label>
+                <label className="block text-xs font-medium text-gray-700 dark:text-slate-200 mb-2">Forma de Pagamento</label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => setPaymentMethod('pix')}
                     className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all ${
                       paymentMethod === 'pix' 
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-700' 
-                        : 'border-gray-200 hover:border-gray-300 text-gray-600'
+                        ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-200' 
+                        : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 text-gray-600 dark:text-slate-300'
                     }`}
                   >
                     <QrCode size={20} className="mb-1" />
@@ -405,8 +414,8 @@ const Planos: React.FC = () => {
                     onClick={() => setPaymentMethod('card')}
                     className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all ${
                       paymentMethod === 'card' 
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-700' 
-                        : 'border-gray-200 hover:border-gray-300 text-gray-600'
+                        ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-200' 
+                        : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 text-gray-600 dark:text-slate-300'
                     }`}
                   >
                     <CreditCard size={20} className="mb-1" />
@@ -416,13 +425,13 @@ const Planos: React.FC = () => {
               </div>
 
               {paymentMethod === 'pix' ? (
-                <div className="bg-gray-50 p-3 rounded-xl text-center mb-4 border border-gray-200">
+                <div className="bg-gray-50 dark:bg-slate-950 p-3 rounded-xl text-center mb-4 border border-gray-200 dark:border-slate-700">
                   {true ? (
                     // Mercado Pago Flow
                     <>
                       {!mercadoPagoPayment ? (
                         <div className="py-4">
-                          <p className="text-sm text-gray-600 mb-4">Gere um QR Code único para pagamento instantâneo.</p>
+                          <p className="text-sm text-gray-600 dark:text-slate-300 mb-4">Gere um QR Code único para pagamento instantâneo.</p>
                           <button 
                             onClick={handleGeneratePix}
                             disabled={isGeneratingPix}
@@ -442,14 +451,14 @@ const Planos: React.FC = () => {
                                 className="w-full h-full object-contain" 
                               />
                             ) : (
-                              <div className="text-xs text-red-500">Erro na imagem</div>
+                              <div className="text-xs text-red-500 dark:text-red-400">Erro na imagem</div>
                             )}
                           </div>
-                          <p className="text-xs text-gray-600 mb-2 font-medium">Escaneie o QR Code acima</p>
+                          <p className="text-xs text-gray-600 dark:text-slate-300 mb-2 font-medium">Escaneie o QR Code acima</p>
                           <div className="flex flex-col gap-2">
                             <button 
                               onClick={() => handleCopyPix(mercadoPagoPayment.point_of_interaction?.transaction_data?.qr_code || '')}
-                              className="text-indigo-600 text-xs font-bold hover:underline flex items-center justify-center gap-1 mx-auto bg-indigo-50 px-3 py-2 rounded-lg w-full"
+                              className="text-indigo-600 dark:text-indigo-300 text-xs font-bold hover:underline flex items-center justify-center gap-1 mx-auto bg-indigo-50 dark:bg-indigo-950 px-3 py-2 rounded-lg w-full"
                             >
                               <Copy size={12} /> Copiar Código PIX
                             </button>
@@ -467,10 +476,10 @@ const Planos: React.FC = () => {
                           <div className="w-full h-full bg-gray-900 flex items-center justify-center text-white text-[10px]">QR CODE</div>
                         )}
                       </div>
-                      <p className="text-xs text-gray-600 mb-2">Escaneie o QR Code para pagar</p>
+                      <p className="text-xs text-gray-600 dark:text-slate-300 mb-2">Escaneie o QR Code para pagar</p>
                       <button 
                         onClick={() => handleCopyPix(paymentConfig?.pixKey || '')}
-                        className="text-indigo-600 text-xs font-bold hover:underline flex items-center justify-center gap-1 mx-auto"
+                        className="text-indigo-600 dark:text-indigo-300 text-xs font-bold hover:underline flex items-center justify-center gap-1 mx-auto"
                       >
                         <Copy size={12} /> Copiar chave PIX
                       </button>
@@ -515,7 +524,7 @@ const Planos: React.FC = () => {
                   disabled={loading || !mercadoPagoPayment}
                   className={`w-full py-3 rounded-xl font-bold text-base transition-colors shadow-lg flex items-center justify-center gap-2 ${
                     loading || !mercadoPagoPayment
-                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed shadow-none'
+                      ? 'bg-gray-300 text-gray-500 dark:text-slate-400 cursor-not-allowed shadow-none'
                       : 'bg-green-600 text-white hover:bg-green-700 shadow-green-500/30'
                   }`}
                 >
@@ -529,7 +538,7 @@ const Planos: React.FC = () => {
                   )}
                 </button>
               )}
-              <p className="text-center text-[10px] text-gray-400 mt-3 flex items-center justify-center gap-1">
+              <p className="text-center text-[10px] text-gray-400 dark:text-slate-400 mt-3 flex items-center justify-center gap-1">
                 <Shield size={10} /> Pagamento 100% Seguro
               </p>
             </div>
