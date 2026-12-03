@@ -1724,7 +1724,7 @@ const handleSave = async () => {
               <h2 className="text-lg font-bold text-gray-900 dark:text-white">Planilhas</h2>
               <p className="text-sm text-gray-500 dark:text-gray-400">Pesquise por nome, mês ou ano.</p>
             </div>
-            <button type="button" aria-label="Fechar histórico de planilhas" onClick={() => setHistoryOpen(false)} className="absolute right-3 top-3 z-30 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-600 px-3 text-sm font-bold text-white shadow-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 sm:right-4 sm:top-4">✕</button>
+            <button id="homefin-history-close-button" type="button" aria-label="Fechar histórico de planilhas" onClick={() => setHistoryOpen(false)} className="absolute right-3 top-3 z-30 inline-flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-indigo-600 bg-indigo-600 px-0 text-sm font-bold text-white shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:right-4 sm:top-4" style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5', color: '#ffffff', WebkitAppearance: 'none', appearance: 'none' }}>✕</button>
           </div>
           <label className="relative block w-full sm:max-w-xs">
             <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
