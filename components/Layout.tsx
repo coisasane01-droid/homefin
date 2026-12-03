@@ -525,7 +525,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   return (
     <div className="min-h-screen w-screen min-w-0 max-w-[100vw] overflow-x-clip bg-gray-50 dark:bg-gray-900 flex transition-colors duration-300">
       {/* Mobile Header (z-40) */}
-      <div className="md:hidden fixed w-full z-40 border-b border-white/60 bg-white/70 p-4 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur-2xl flex justify-between items-center h-[72px] dark:border-white/10 dark:bg-slate-950/65 print:hidden">
+      <div className="md:hidden fixed top-0 left-0 w-full z-40 border-b border-white/60 bg-white/70 px-4 pb-4 pt-[calc(env(safe-area-inset-top,0px)+1rem)] shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur-2xl flex justify-between items-center h-[calc(72px+env(safe-area-inset-top,0px))] dark:border-white/10 dark:bg-slate-950/65 print:hidden">
         <div className="flex items-center gap-2 text-primary-600 font-bold text-xl min-w-0">
            {logoImage ? (
              <img src={logoImage} alt="Foto da família" className={`w-9 h-9 object-cover flex-shrink-0 ${logoShape === 'circle' ? 'rounded-full' : 'rounded-md'}`} />
@@ -600,7 +600,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       </aside>
 
       {/* Main Content - Padded top to account for fixed header */}
-      <main className="relative flex-1 min-w-0 w-full max-w-full p-4 pb-28 md:flex-[1_1_0%] md:basis-0 md:w-0 md:p-8 md:pb-24 pt-[88px] md:pt-8 overflow-x-hidden overflow-y-auto print:p-0 print:overflow-visible print:h-auto">
+      <main className="relative flex-1 min-w-0 w-full max-w-full p-4 pb-28 md:flex-[1_1_0%] md:basis-0 md:w-0 md:p-8 md:pb-24 pt-[calc(88px+env(safe-area-inset-top,0px))] md:pt-8 overflow-x-hidden overflow-y-auto print:p-0 print:overflow-visible print:h-auto">
         <div className={`w-full min-w-0 ${currentPageKey === 'inventory' ? 'max-w-none' : 'max-w-6xl mx-auto'} print:max-w-none print:w-full`}>
           {syncStatus && (
             <div
