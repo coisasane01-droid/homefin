@@ -16,6 +16,41 @@ export default async function handler(req,res){
  const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!key)return send(503,{error:'Serviço indisponível.'});
  const db=async(q,method='GET',body)=>{const r=await fetch(url+'/rest/v1/homefin_virtual_cards?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok){const e=new Error('Falha no banco de cartões.');e.status=r.status;throw e;}return r.status===204?[]:await r.json();};
+ if(req.method==='GET'||req.method==='HEAD'){
+   const slug=str(req.query?.slug,40);
+   const action=req.query?.cardView;
+   if(!slugOk(slug)||!['page','image'].includes(action))return send(404,{error:'Cartão indisponível.'});
+   const rows=await db({slug:'eq.'+slug,published:'eq.true',select:'slug,profile',limit:'1'});
+   if(!rows.length)return send(404,{error:'Cartão indisponível.'});
+   const p=profile(rows[0].profile||{});
+   const img=p.photo||p.logo||p.cover;
+   if(action==='image'){
+     const m=img.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+     if(!m)return send(404,{error:'Imagem indisponível.'});
+     res.setHeader('Content-Type','image/'+m[1]);res.setHeader('X-Content-Type-Options','nosniff');
+     return res.status(200).send(Buffer.from(m[2],'base64'));
+   }
+   const origin='https://homefinapp.vercel.app';
+   const canonical=origin+'/c/'+slug;
+   const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+   const title=p.name||'Cartão Virtual';
+   const description=[p.role,p.company,p.bio].filter(Boolean).join(' · ').slice(0,220)||'Conheça meu cartão virtual e entre em contato.';
+   const imageUrl=origin+'/c-image/'+slug;
+   const tags='<title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(img?'<meta property="og:image" content="'+esc(imageUrl)+'"><meta property="og:image:alt" content="'+esc(title)+'">':'')+'<meta name="twitter:card" content="'+(img?'summary_large_image':'summary')+'"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(description)+'">'+(img?'<meta name="twitter:image" content="'+esc(imageUrl)+'">':'');
+   let html;
+   try{
+     const response=await fetch(origin+'/index.html',{signal:AbortSignal.timeout(5000)});
+     if(!response.ok)throw Error('HTML indisponível');
+     html=await response.text();
+     if(!html.includes('id="root"')||!html.includes('</head>'))throw Error('HTML inválido');
+     html=html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i,'').replace(/<meta\s+name="description"[^>]*>/i,'').replace(/<link\b[^>]*rel="(?:manifest|apple-touch-icon)"[^>]*>/gi,'').replace('</head>',tags+'</head>');
+   }catch{
+     const next='/c/'+slug+'?view=1';
+     html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+tags+'</head><body><a href="'+next+'">Abrir cartão</a><script>location.replace('+JSON.stringify(next)+')</script></body></html>';
+   }
+   res.setHeader('Content-Type','text/html; charset=utf-8');
+   return res.status(200).send(html);
+ }
  const b=req.body||{};
  if(b.action==='public'){const slug=str(b.slug,40);if(!slugOk(slug))return send(404,{error:'Cartão indisponível.'});const rows=await db({slug:'eq.'+slug,published:'eq.true',select:'slug,profile',limit:'1'});return rows.length?send(200,{card:rows[0]}):send(404,{error:'Cartão indisponível.'});}
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
