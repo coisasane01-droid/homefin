@@ -180,12 +180,12 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
   };
 
   return (
-    <div className="w-full min-w-0 max-w-full box-border bg-[#e5e9ec] p-3 sm:p-5 border-2 border-slate-300 rounded shadow-md relative select-none">
+    <div className="w-full min-w-0 max-w-full box-border bg-[#e5e9ec] p-2 sm:p-4 border border-slate-300 sm:rounded shadow-sm relative select-none">
 
       {/* Top Banner inside Terminal - NO LOGO */}
-      <div className="bg-[#003816] px-4 py-2.5 rounded-t -mt-3 -mx-3 sm:-mt-5 sm:-mx-5 mb-4 flex items-center justify-between border-b border-[#00240e]">
+      <div className="bg-[#003816] px-2 py-1.5 sm:px-4 sm:py-2 rounded-t -mt-2 -mx-2 sm:-mt-4 sm:-mx-4 mb-2 flex items-center justify-between border-b border-[#00240e]">
         <div className="flex items-center gap-2">
-          <span className="font-condensed font-bold text-lg tracking-wider text-white uppercase">
+          <span className="font-condensed font-bold text-sm sm:text-lg tracking-wider text-white uppercase">
             TERMINAL DE ESTOQUE
           </span>
         </div>
@@ -195,12 +195,12 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
         </span>
       </div>
 
-      <form onSubmit={handleConfirmAction} className="space-y-3.5">
+      <form onSubmit={handleConfirmAction} className="space-y-2 sm:space-y-3">
 
         {/* ROW 1: CÓDIGO & Produtos Favoritos (F11) */}
         <div className="space-y-1 relative">
           <div className="flex items-center justify-between">
-            <label className="text-base font-extrabold uppercase font-condensed tracking-wide text-slate-900">
+            <label className="text-sm sm:text-base font-extrabold uppercase font-condensed tracking-wide text-slate-900">
               CÓDIGO
             </label>
             <button
@@ -239,7 +239,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
         {/* ROW 2: DESCRIÇÃO PRODUTO & Tabela Produto (F12) */}
         <div className="space-y-1 relative">
           <div className="flex items-center justify-between">
-            <label className="text-base font-extrabold uppercase font-condensed tracking-wide text-slate-900">
+            <label className="text-sm sm:text-base font-extrabold uppercase font-condensed tracking-wide text-slate-900">
               DESCRIÇÃO PRODUTO
             </label>
             <button
