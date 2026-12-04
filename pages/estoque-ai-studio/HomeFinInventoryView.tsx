@@ -36,6 +36,7 @@ export default function HomeFinInventoryView() {
   const processingRef = useRef(false);
   const [message, setMessage] = useState('');
   const [shortageOpen, setShortageOpen] = useState(false);
+  const [conflictsOpen, setConflictsOpen] = useState(false);
   const [shortageSelected, setShortageSelected] = useState<Record<string,string>>({});
   const [shareQueue, setShareQueue] = useState<{id:string;name:string;text:string;file:File|null;photoError:boolean}[]>([]);
   const [shareIndex, setShareIndex] = useState(0);
@@ -532,14 +533,13 @@ export default function HomeFinInventoryView() {
         onOpenHistorico={blocked}
         onOpenGerenciarEstoques={() => setIsCompartilharOpen(true)}
         totalProductsCount={products.length}
+        shortageCount={shortages.length}
+        onOpenShortages={openShortages}
+        onOpenConflicts={()=>setConflictsOpen(true)}
         workspaces={[workspace]}
         activeWorkspace={workspace}
         onSelectWorkspace={blocked}
       />
-
-      <div className="px-3 pt-3">
-        <button type="button" onClick={openShortages} className="w-full sm:w-auto rounded-xl bg-rose-700 text-white font-bold px-5 py-3 shadow">PRODUTOS EM FALTA ({shortages.length})</button>
-      </div>
 
       {shortageOpen && <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-black/70 flex flex-col items-center justify-center p-3" style={{paddingTop:'max(12px,env(safe-area-inset-top))',paddingBottom:'max(12px,env(safe-area-inset-bottom))'}}>
         <section className="w-full max-w-2xl max-h-full flex flex-col rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white overflow-hidden shadow-2xl">
@@ -592,7 +592,10 @@ export default function HomeFinInventoryView() {
         </div>
       )}
 
-      <InventoryConflictsPanel
+      {conflictsOpen && <div className="fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-3" style={{paddingTop:'calc(env(safe-area-inset-top, 0px) + 12px)',paddingBottom:'calc(env(safe-area-inset-bottom, 0px) + 12px)'}}>
+        <section role="dialog" aria-modal="true" aria-label="Conflitos de sincronização" className="w-full max-w-4xl max-h-full overflow-y-auto rounded-xl bg-white text-slate-900 shadow-xl p-3">
+          <div className="flex justify-between items-center px-2"><strong>Sincronização do estoque</strong><button type="button" onClick={()=>setConflictsOpen(false)} className="p-2 rounded border" aria-label="Fechar">✕</button></div>
+          <InventoryConflictsPanel
         familyId={familyId}
         onResolved={async () => {
           const result = await inventoryService.load(familyId);
@@ -607,6 +610,8 @@ export default function HomeFinInventoryView() {
           );
         }}
       />
+        </section>
+      </div>}
 
       <main className="flex-1 min-w-0 max-w-[1720px] w-full mx-auto
                        p-2 sm:p-4 grid grid-cols-1 lg:grid-cols-12
