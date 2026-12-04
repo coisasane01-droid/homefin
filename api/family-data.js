@@ -37,6 +37,7 @@ async function supabaseRequest(path, init = {}) {
 
 export default async function handler(req, res) {
   if (handleCors(req, res)) return;
+  if (req.query?.mode === 'virtual-cards' && ['GET','HEAD'].includes(req.method)) return virtualCardsHandler(req,res);
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return json(res, 405, { error: 'Método não permitido.' });
