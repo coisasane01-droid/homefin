@@ -90,8 +90,8 @@ function CardView({card,preview=false}:{card:Card;preview?:boolean}){
  {mediaPosition==='top'&&renderVideo(true)}
  <div className="hf-vcard-effect-layer" aria-hidden="true">{particles.map(i=><span key={i} className="hf-vcard-particle" style={{left:((i*37)%94+2)+'%',top:((i*53)%90+4)+'%',width:(2+(i%4))+'px',height:(2+(i%4))+'px','--particle-dx':(((i*17)%81)-40)+'px','--particle-dy':(((i*29)%111)-55)+'px','--particle-delay':(-(i%11)*.7)+'s','--particle-duration':((speed==='slow'?15:speed==='fast'?6:10)+(i%7)*.9)+'s'} as React.CSSProperties}/>)}</div>
  <div className="hf-vcard-content p-6 sm:p-9 space-y-4 text-center" style={mediaPosition==='top'?{paddingTop:0}:undefined}>
- {p.logo&&<img src={p.logo} alt="Logo" className={"relative z-[3] block w-auto h-auto max-w-[85%] max-h-[112px] sm:max-h-[132px] object-contain mx-auto "+(mediaPosition==='top'?"-mt-7 mb-[-14px]":"")}/>}
- <div className="hf-vcard-avatar mx-auto">{p.photo?<img src={p.photo} alt={p.name}/>:<span>{p.name.charAt(0)||'?'}</span>}</div>
+ {p.logo&&<img src={p.logo} alt="Logo" className={"relative z-[3] block w-auto h-auto max-w-[85%] max-h-[112px] sm:max-h-[132px] object-contain mx-auto "+(mediaPosition==='top'?"-mt-16 mb-[-20px]":"")}/>}
+ <div className={"hf-vcard-avatar mx-auto "+(mediaPosition==='top'?"-mt-4":"")}>{p.photo?<img src={p.photo} alt={p.name}/>:<span>{p.name.charAt(0)||'?'}</span>}</div>
  <h1 className="hf-vcard-name">{p.name||'Seu nome'}</h1><p className="hf-vcard-role">{p.role}</p><p className="text-sm opacity-80">{[p.company,p.city].filter(Boolean).join(' • ')}</p><p className="hf-vcard-bio whitespace-pre-wrap opacity-90 break-words">{p.bio}</p>
  {mediaPosition==='middle'&&renderVideo(false)}
  {mediaPosition==='link'&&p.mediaUrl&&/^https:\/\//i.test(p.mediaUrl)&&<a href={p.mediaUrl} target="_blank" rel="noopener noreferrer" className={action+' hf-vcard-secondary'} style={style}>▶ Assistir vídeo</a>}
