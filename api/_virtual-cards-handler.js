@@ -6,7 +6,7 @@ const webUrl=v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.pro
 const image=v=>typeof v==='string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length<=450000?v:'';
 const color=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:d;
 function profile(p={}){
- return {name:str(p.name,120),role:str(p.role,120),company:str(p.company,120),city:str(p.city,120),bio:str(p.bio,1000),phone:str(p.phone,40),whatsapp:str(p.whatsapp,40),email:str(p.email,160),address:str(p.address,240),photo:image(p.photo),logo:image(p.logo),cover:image(p.cover),accent:color(p.accent,'#38bdf8'),background:color(p.background,'#081426'),foreground:color(p.foreground,'#ffffff'),font:['modern','classic','rounded'].includes(p.font)?p.font:'modern',theme:['noite','claro','aurora','ouro'].includes(p.theme)?p.theme:'noite',motionEffect:['aurora','particles','neon','glass','cinematic','none'].includes(p.motionEffect)?p.motionEffect:'aurora',motionIntensity:['subtle','balanced','vivid'].includes(p.motionIntensity)?p.motionIntensity:'balanced',motionSpeed:['slow','normal','fast'].includes(p.motionSpeed)?p.motionSpeed:'normal',motionColor:color(p.motionColor,'#18d9ff'),links:Array.isArray(p.links)?p.links.slice(0,30).map(l=>({title:str(l?.title,100),description:str(l?.description,180),url:webUrl(l?.url)})).filter(l=>l.title&&l.url):[]};
+ return {name:str(p.name,120),role:str(p.role,120),company:str(p.company,120),city:str(p.city,120),bio:str(p.bio,1000),phone:str(p.phone,40),whatsapp:str(p.whatsapp,40),email:str(p.email,160),address:str(p.address,240),photo:image(p.photo),logo:image(p.logo),cover:image(p.cover),shareImage:image(p.shareImage),accent:color(p.accent,'#38bdf8'),background:color(p.background,'#081426'),foreground:color(p.foreground,'#ffffff'),font:['modern','classic','rounded'].includes(p.font)?p.font:'modern',theme:['noite','claro','aurora','ouro'].includes(p.theme)?p.theme:'noite',motionEffect:['aurora','particles','neon','glass','cinematic','none'].includes(p.motionEffect)?p.motionEffect:'aurora',motionIntensity:['subtle','balanced','vivid'].includes(p.motionIntensity)?p.motionIntensity:'balanced',motionSpeed:['slow','normal','fast'].includes(p.motionSpeed)?p.motionSpeed:'normal',motionColor:color(p.motionColor,'#18d9ff'),links:Array.isArray(p.links)?p.links.slice(0,30).map(l=>({title:str(l?.title,100),description:str(l?.description,180),url:webUrl(l?.url)})).filter(l=>l.title&&l.url):[]};
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
@@ -20,10 +20,10 @@ export default async function handler(req,res){
    const slug=str(req.query?.slug,40);
    const action=req.query?.cardView;
    if(!slugOk(slug)||!['page','image'].includes(action))return send(404,{error:'Cartão indisponível.'});
-   const rows=await db({slug:'eq.'+slug,published:'eq.true',select:'slug,profile',limit:'1'});
+   const rows=await db({slug:'eq.'+slug,published:'eq.true',select:'slug,profile,updated_at',limit:'1'});
    if(!rows.length)return send(404,{error:'Cartão indisponível.'});
    const p=profile(rows[0].profile||{});
-   const img=p.photo||p.logo||p.cover;
+   const img=p.shareImage||p.photo||p.logo||p.cover;
    if(action==='image'){
      const m=img.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
      if(!m)return send(404,{error:'Imagem indisponível.'});
@@ -35,7 +35,7 @@ export default async function handler(req,res){
    const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
    const title=p.name||'Cartão Virtual';
    const description=[p.role,p.company,p.bio].filter(Boolean).join(' · ').slice(0,220)||'Conheça meu cartão virtual e entre em contato.';
-   const imageUrl=origin+'/c-image/'+slug;
+   const imageUrl=origin+'/c-image/'+slug+'?v='+encodeURIComponent(rows[0].updated_at||'');
    const tags='<title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(img?'<meta property="og:image" content="'+esc(imageUrl)+'"><meta property="og:image:alt" content="'+esc(title)+'">':'')+'<meta name="twitter:card" content="'+(img?'summary_large_image':'summary')+'"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(description)+'">'+(img?'<meta name="twitter:image" content="'+esc(imageUrl)+'">':'');
    let html;
    try{
