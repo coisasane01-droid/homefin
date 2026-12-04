@@ -30,6 +30,7 @@ import FamilySessionGuard from './components/FamilySessionGuard';
 import Spreadsheets from './pages/Spreadsheets';
 import InventoryAIStudio from './pages/InventoryAIStudio';
 import { saasDb } from './services/saasDb';
+import VirtualCards, { PublicVirtualCard } from './pages/VirtualCards';
 import StartupSplash from './components/StartupSplash';
 
 const App: React.FC = () => {
@@ -64,6 +65,9 @@ const App: React.FC = () => {
   void syncInBackground();
 }, []);
 
+  if (/^\/c\/[a-z0-9-]+\/?$/.test(window.location.pathname)) {
+    return <HashRouter><Routes><Route path="*" element={<PublicVirtualCard slugOverride={window.location.pathname.split('/')[2]} />} /></Routes></HashRouter>;
+  }
   if (isLoading) {
     return <LoadingScreen />;
   }
@@ -82,6 +86,7 @@ const App: React.FC = () => {
         <Route path="/admin" element={<AdminLogin />} />
         <Route path="/admin/panel" element={<AdminPanelGuard />} />
         <Route element={<FamilySessionGuard />}>
+        <Route path="/virtual-cards" element={<Layout><VirtualCards /></Layout>} />
         <Route path="/support" element={<Layout><Support /></Layout>} />
 
         <Route
