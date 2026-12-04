@@ -80,6 +80,7 @@ function CardVideo({profile:p,integrated=false}:{profile:Profile;integrated?:boo
 }
 function CardView({card,preview=false}:{card:Card;preview?:boolean}){
  const p=card.profile;const [notice,setNotice]=useState('');
+ const safePreview=preview&&typeof navigator!=='undefined'&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
  const effect=p.motionEffect||'aurora';const intensity=p.motionIntensity||'balanced';const speed=p.motionSpeed||'normal';const motionColor=p.motionColor||p.accent||'#18d9ff';const theme=p.theme||'noite';const palette=themePresets[theme]||themePresets.noite;
  const duration=speed==='slow'?'19s':speed==='fast'?'7s':'12s';
  const particles=effect==='particles'?Array.from({length:20},(_,i)=>i):effect==='cinematic'?Array.from({length:4},(_,i)=>i):[];
@@ -91,7 +92,7 @@ function CardView({card,preview=false}:{card:Card;preview?:boolean}){
  const action='block text-center rounded-xl border px-3 py-3 font-semibold break-words';
  const style={borderColor:p.accent+'80',color:p.foreground};
  const share=async()=>{try{if(navigator.share)await navigator.share({title:p.linkLabel?.trim()||p.name,url:publicUrl(card.slug)});else{await navigator.clipboard.writeText(publicUrl(card.slug));setNotice('Link copiado.');}}catch{}};
- return <><style>{CARD_MOTION_CSS+CARD_DESIGN_CSS}</style><div className="hf-vcard-shell rounded-3xl overflow-hidden w-full max-w-lg mx-auto shadow-xl" data-effect={effect} data-intensity={intensity} data-speed={speed} data-theme={theme} style={motionStyle}>
+ return <><style>{CARD_MOTION_CSS+CARD_DESIGN_CSS+"\n.hf-vcard-shell[data-safe-preview=true]{transform:translateZ(0);box-shadow:none!important;animation:none!important}.hf-vcard-shell[data-safe-preview=true]:after,.hf-vcard-shell[data-safe-preview=true] .hf-vcard-effect-layer{display:none!important}.hf-vcard-shell[data-safe-preview=true]:before{display:none!important}.hf-vcard-shell[data-safe-preview=true] *,.hf-vcard-shell[data-safe-preview=true] *:before,.hf-vcard-shell[data-safe-preview=true] *:after{animation:none!important}"}</style><div className="hf-vcard-shell rounded-3xl overflow-hidden w-full max-w-lg mx-auto shadow-xl" data-safe-preview={safePreview?"true":undefined} data-effect={effect} data-intensity={intensity} data-speed={speed} data-theme={theme} style={motionStyle}>
  {p.cover&&!hasTopMedia&&<img src={p.cover} className="hf-vcard-cover w-full h-32 object-cover" alt="Capa"/>}
  {mediaPosition==='top'&&renderVideo(true)}
  <div className="hf-vcard-effect-layer" aria-hidden="true">{particles.map(i=><span key={i} className="hf-vcard-particle" style={{left:((i*37)%94+2)+'%',top:((i*53)%90+4)+'%',width:(2+(i%4))+'px',height:(2+(i%4))+'px','--particle-dx':(((i*17)%81)-40)+'px','--particle-dy':(((i*29)%111)-55)+'px','--particle-delay':(-(i%11)*.7)+'s','--particle-duration':((speed==='slow'?15:speed==='fast'?6:10)+(i%7)*.9)+'s'} as React.CSSProperties}/>)}</div>
