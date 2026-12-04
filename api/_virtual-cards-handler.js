@@ -33,7 +33,7 @@ export default async function handler(req,res){
    const origin='https://homefinapp.vercel.app';
    const canonical=origin+'/c/'+slug;
    const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-   const title=p.name||'Cartão Virtual';
+   const title=(p.linkLabel||'').trim()||p.name||'Cartão Virtual';
    const description=[p.role,p.company,p.bio].filter(Boolean).join(' · ').slice(0,220)||'Conheça meu cartão virtual e entre em contato.';
    const imageUrl=origin+'/c-image/'+slug+'?v='+encodeURIComponent(rows[0].updated_at||'');
    const tags='<title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(img?'<meta property="og:image" content="'+esc(imageUrl)+'"><meta property="og:image:alt" content="'+esc(title)+'">':'')+'<meta name="twitter:card" content="'+(img?'summary_large_image':'summary')+'"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(description)+'">'+(img?'<meta name="twitter:image" content="'+esc(imageUrl)+'">':'');
