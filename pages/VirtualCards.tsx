@@ -66,11 +66,11 @@ function CardVideo({profile:p,integrated=false}:{profile:Profile;integrated?:boo
  const direct=/^https:\/\//i.test(p.mediaUrl||'')&&/\.(mp4|webm|ogg)(?:[?#].*)?$/i.test(p.mediaUrl||'');
  if(!yt&&!direct)return null;
  const toggle=()=>{const next=!sound;if(video.current)video.current.muted=!next;frame.current?.contentWindow?.postMessage(JSON.stringify({event:'command',func:next?'unMute':'mute',args:[]}), 'https://www.youtube-nocookie.com');setSound(next);};
- const bg=p.background||'#081426';
- return <div className={integrated?'relative z-[2] w-full overflow-hidden':'relative w-full overflow-hidden rounded-2xl border border-white/15'} style={{background:integrated?bg:'#000'}}>
+ const fade='linear-gradient(to bottom, #000 0%, #000 48%, rgba(0,0,0,.97) 57%, rgba(0,0,0,.83) 67%, rgba(0,0,0,.58) 77%, rgba(0,0,0,.27) 88%, rgba(0,0,0,.06) 96%, transparent 100%)';
+ const videoMask=integrated?{maskImage:fade,WebkitMaskImage:fade}:undefined;
+ return <div className={integrated?'relative z-[2] w-full overflow-hidden':'relative w-full overflow-hidden rounded-2xl border border-white/15'} style={{background:integrated?'transparent':'#000'}}>
  <div className="relative w-full aspect-video">
- {yt?<iframe ref={frame} className="absolute inset-0 w-full h-full" src={'https://www.youtube-nocookie.com/embed/'+yt+'?autoplay='+(autoplay?'1':'0')+'&mute=1&loop='+(loop?'1':'0')+'&playlist='+yt+'&controls='+(autoplay?'0':'1')+'&playsinline=1&rel=0&enablejsapi=1&cc_load_policy=0'} title="Vídeo de apresentação" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:<video ref={video} className="absolute inset-0 w-full h-full object-contain" src={p.mediaUrl} autoPlay={autoplay} muted={!sound} loop={loop} playsInline controls/>}
- {integrated&&<div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[28%]" style={{background:'linear-gradient(to bottom, transparent 0%, '+bg+'99 65%, '+bg+' 100%)'}}/>}
+ {yt?<iframe ref={frame} style={videoMask} className="absolute inset-0 w-full h-full" src={'https://www.youtube-nocookie.com/embed/'+yt+'?autoplay='+(autoplay?'1':'0')+'&mute=1&loop='+(loop?'1':'0')+'&playlist='+yt+'&controls='+(autoplay?'0':'1')+'&playsinline=1&rel=0&enablejsapi=1&cc_load_policy=0'} title="Vídeo de apresentação" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:<video ref={video} style={videoMask} className="absolute inset-0 w-full h-full object-contain" src={p.mediaUrl} autoPlay={autoplay} muted={!sound} loop={loop} playsInline controls/>}
  {yt&&p.mediaSoundButton!==false&&<button type="button" onClick={toggle} className="absolute top-3 right-3 rounded-full bg-black/65 text-white text-xs px-3 py-2 backdrop-blur">{sound?'Silenciar':'Ativar som'}</button>}
  </div></div>;
 }
