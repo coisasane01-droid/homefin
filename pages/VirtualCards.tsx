@@ -3,9 +3,9 @@ import {useParams} from 'react-router-dom';
 import {getFamilySessionToken} from '../services/familyAuth';
 import {homefinApiUrl} from '../services/nativeApi';
 type LinkItem={title:string;description:string;url:string};
-type Profile={name:string;role:string;company:string;city:string;bio:string;phone:string;whatsapp:string;email:string;address:string;photo:string;logo:string;cover:string;accent:string;background:string;foreground:string;font:string;theme:string;motionEffect:string;motionIntensity:string;motionSpeed:string;motionColor:string;links:LinkItem[]};
+type Profile={name:string;role:string;company:string;city:string;bio:string;phone:string;whatsapp:string;email:string;address:string;photo:string;logo:string;cover:string;shareImage:string;accent:string;background:string;foreground:string;font:string;theme:string;motionEffect:string;motionIntensity:string;motionSpeed:string;motionColor:string;links:LinkItem[]};
 type Card={id?:string;slug:string;published:boolean;profile:Profile};
-const blank=():Card=>({slug:'',published:false,profile:{name:'',role:'',company:'',city:'',bio:'',phone:'',whatsapp:'',email:'',address:'',photo:'',logo:'',cover:'',accent:'#38bdf8',background:'#081426',foreground:'#ffffff',font:'modern',theme:'noite',motionEffect:'aurora',motionIntensity:'balanced',motionSpeed:'normal',motionColor:'#18d9ff',links:[]}});
+const blank=():Card=>({slug:'',published:false,profile:{name:'',role:'',company:'',city:'',bio:'',phone:'',whatsapp:'',email:'',address:'',photo:'',logo:'',cover:'',shareImage:'',accent:'#38bdf8',background:'#081426',foreground:'#ffffff',font:'modern',theme:'noite',motionEffect:'aurora',motionIntensity:'balanced',motionSpeed:'normal',motionColor:'#18d9ff',links:[]}});
 const publicUrl=(slug:string)=>'https://homefinapp.vercel.app/c/'+slug;
 const digits=(s:string)=>s.replace(/[^0-9+]/g,'');
 const field='w-full rounded-xl border border-slate-300 bg-white text-slate-900 p-3 dark:bg-slate-800 dark:text-white dark:border-slate-600';
@@ -31,6 +31,33 @@ function downloadContact(p:Profile){
  const text=['BEGIN:VCARD','VERSION:3.0','FN:'+esc(p.name),'N:'+esc(p.name)+';;;;','ORG:'+esc(p.company),'TITLE:'+esc(p.role),'TEL;TYPE=CELL:'+esc(p.phone||p.whatsapp),'EMAIL:'+esc(p.email),'ADR;TYPE=WORK:;;'+esc(p.address)+';;;;','END:VCARD'].join('\r\n');
  const url=URL.createObjectURL(new Blob([text],{type:'text/vcard;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='contato.vcf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+async function createSharePreview(p:Profile):Promise<string>{
+ const source=p.photo||p.logo||p.cover;
+ if(!source)return '';
+ try{
+  const img=new Image();
+  await new Promise<void>((resolve,reject)=>{img.onload=()=>resolve();img.onerror=()=>reject(new Error('Imagem indisponível'));img.src=source;});
+  const render=(factor:number,quality:number)=>{
+   const width=Math.max(1,Math.round(img.naturalWidth*factor));
+   const height=Math.max(1,Math.round(img.naturalHeight*factor));
+   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+   const ctx=canvas.getContext('2d');if(!ctx)return source;
+   ctx.fillStyle='#07152d';ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);
+   const bandHeight=Math.max(82,Math.round(height*.14));
+   const gradient=ctx.createLinearGradient(0,0,width,bandHeight);
+   gradient.addColorStop(0,'rgba(3,12,32,.96)');gradient.addColorStop(1,'rgba(8,38,78,.9)');
+   ctx.fillStyle=gradient;ctx.fillRect(0,0,width,bandHeight);
+   ctx.fillStyle=p.motionColor||p.accent||'#38bdf8';ctx.fillRect(0,bandHeight-5,width,5);
+   ctx.save();ctx.font='800 '+Math.max(24,Math.round(width*.045))+'px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=10;
+   ctx.fillText('CARTÃO VIRTUAL',width/2,bandHeight/2,width-40);ctx.restore();
+   return canvas.toDataURL('image/jpeg',quality);
+  };
+  let result=render(Math.min(1,1200/img.naturalWidth,1600/img.naturalHeight),.84);
+  if(result.length>420000)result=render(Math.min(1,900/img.naturalWidth,1200/img.naturalHeight),.76);
+  return result.length<=450000?result:source;
+ }catch{return source;}
+}
+
 function CardView({card,preview=false}:{card:Card;preview?:boolean}){
  const p=card.profile;const [notice,setNotice]=useState('');
  const effect=p.motionEffect||'aurora';const intensity=p.motionIntensity||'balanced';const speed=p.motionSpeed||'normal';const motionColor=p.motionColor||p.accent||'#18d9ff';const theme=p.theme||'noite';const palette=themePresets[theme]||themePresets.noite;
@@ -59,7 +86,7 @@ export default function VirtualCards(){
  const load=async()=>{try{setCards((await request({action:'list'},true)).cards);}catch(e){setNotice((e as Error).message);}};
  useEffect(()=>{void load();},[]);
  const patch=(key:keyof Profile,value:any)=>setDraft(d=>d?{...d,profile:{...d.profile,[key]:value}}:d);
- const save=async()=>{if(!draft||busy)return;setBusy(true);setNotice('');try{const d=await request({action:'save',...draft},true);setDraft(d.card);await load();setNotice('Cartão salvo na nuvem.');}catch(e){setNotice((e as Error).message);}finally{setBusy(false);}};
+ const save=async()=>{if(!draft||busy)return;setBusy(true);setNotice('');try{const profileWithShare={...draft.profile,shareImage:await createSharePreview(draft.profile)};const d=await request({action:'save',...draft,profile:profileWithShare},true);setDraft(d.card);await load();setNotice('Cartão salvo na nuvem com a prévia CARTÃO VIRTUAL.');}catch(e){setNotice((e as Error).message);}finally{setBusy(false);}};
  const remove=async(c:Card)=>{if(!c.id||!confirm('Excluir este cartão e desativar seu link?'))return;try{await request({action:'delete',id:c.id},true);setDraft(null);await load();}catch(e){setNotice((e as Error).message);}};
  const photo=async(key:'photo'|'logo'|'cover',file?:File)=>{if(!file)return;try{const img=new Image();const url=URL.createObjectURL(file);try{img.src=url;await img.decode();const scale=Math.min(1,(key==='logo'?1400:900)/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d')!.drawImage(img,0,0,canvas.width,canvas.height);let data=canvas.toDataURL(key==='logo'?'image/png':'image/jpeg',.9);if(data.length>450000&&key==='logo'){data=canvas.toDataURL('image/webp',.92);}if(data.length>450000){const smaller=document.createElement('canvas');const ratio=Math.min(1,700/Math.max(canvas.width,canvas.height));smaller.width=Math.max(1,Math.round(canvas.width*ratio));smaller.height=Math.max(1,Math.round(canvas.height*ratio));smaller.getContext('2d')!.drawImage(canvas,0,0,smaller.width,smaller.height);data=smaller.toDataURL(key==='logo'?'image/webp':'image/jpeg',.85);}if(data.length>450000)throw Error('Imagem grande demais.');patch(key,data);}finally{URL.revokeObjectURL(url);}}catch(e){setNotice('Não foi possível carregar a imagem.');}};
  const nfc=async(c:Card)=>{try{const NDEF=(window as any).NDEFReader;if(!NDEF){setNotice('Gravação NFC indisponível neste navegador. Use um aplicativo de NFC para gravar o link copiado.');return;}setNotice('Aproxime uma tag NFC gravável.');await new NDEF().write({records:[{recordType:'url',data:publicUrl(c.slug)}]});setNotice('Tag NFC gravada com sucesso.');}catch(e){setNotice('Gravação não concluída: '+(e as Error).message);}};
