@@ -59,13 +59,16 @@ export default async function handler(req,res){
  if(!/^[a-z0-9][a-z0-9-]{0,99}$/.test(familyId)||!['mp4','webm','mov'].includes(ext)||!Number.isSafeInteger(size)||size<1||size>50*1024*1024)return send(400,{error:'Vídeo inválido ou maior que 50 MB.'});
  const bucket='homefin-card-videos';const headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
  const storage=url+'/storage/v1';
- const check=await fetch(storage+'/bucket/'+bucket,{headers});
- if(check.status===404){const create=await fetch(storage+'/bucket',{method:'POST',headers,body:JSON.stringify({id:bucket,name:bucket,public:true,file_size_limit:52428800,allowed_mime_types:['video/mp4','video/webm','video/quicktime']})});if(!create.ok&&create.status!==409)return send(503,{error:'Não foi possível configurar o armazenamento de vídeos.'});}else if(!check.ok)return send(503,{error:'Armazenamento indisponível.'});
+ const check=await fetch(storage+'/bucket',{headers});
+ if(!check.ok){console.error('Card video storage list failed',check.status,await check.text());return send(503,{error:'Armazenamento indisponível (Storage '+check.status+').'});}
+ const buckets=await check.json();
+ if(!Array.isArray(buckets))return send(503,{error:'Resposta inválida do armazenamento.'});
+ if(!buckets.some(x=>x.id===bucket)){const create=await fetch(storage+'/bucket',{method:'POST',headers,body:JSON.stringify({id:bucket,name:bucket,public:true,file_size_limit:52428800,allowed_mime_types:['video/mp4','video/webm','video/quicktime']})});if(!create.ok&&create.status!==409){console.error('Card video bucket creation failed',create.status,await create.text());return send(503,{error:'Não foi possível configurar o armazenamento de vídeos (Storage '+create.status+').'});}}
  const path=familyId+'/'+crypto.randomUUID()+'.'+ext;
  const signed=await fetch(storage+'/object/upload/sign/'+bucket+'/'+path,{method:'POST',headers,body:JSON.stringify({upsert:false})});
  if(!signed.ok)return send(503,{error:'Não foi possível autorizar o envio.'});
  const ticket=await signed.json();if(!ticket.url)return send(503,{error:'Autorização de envio inválida.'});
- const uploadUrl=storage+ticket.url;
+ const uploadUrl=new URL(ticket.url.startsWith('/object/')?'/storage/v1'+ticket.url:ticket.url, url).href;
  return send(200,{uploadUrl,publicUrl:storage+'/object/public/'+bucket+'/'+path});
  }
  const scope={family_id:'eq.'+familyId};
