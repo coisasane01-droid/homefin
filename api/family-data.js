@@ -1,5 +1,6 @@
 import { handleCors } from './_cors.js';
 import { validateFamilySession } from './_family-session.js';
+import virtualCardsHandler from './_virtual-cards-handler.js';
 import billScanHandler from './_bill-scan-handler.js';
 
 const json = (res, status, body) => res.status(status).json(body);
@@ -41,6 +42,7 @@ export default async function handler(req, res) {
     return json(res, 405, { error: 'Método não permitido.' });
   }
 
+  if (req.query?.mode === 'virtual-cards') return virtualCardsHandler(req, res);
   if (req.query?.mode === 'bill-scan') {
     return billScanHandler(req, res);
   }
