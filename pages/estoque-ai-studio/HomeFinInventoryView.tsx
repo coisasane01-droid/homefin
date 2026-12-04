@@ -35,6 +35,77 @@ export default function HomeFinInventoryView() {
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
   const [message, setMessage] = useState('');
+  const [shortageOpen, setShortageOpen] = useState(false);
+  const [shortageSelected, setShortageSelected] = useState<Record<string,string>>({});
+  const [shareQueue, setShareQueue] = useState<{id:string;name:string;text:string;file:File|null;photoError:boolean}[]>([]);
+  const [shareIndex, setShareIndex] = useState(0);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareNotice, setShareNotice] = useState('');
+  const shortages = useMemo(() => sourceProducts.filter(p => !p.archivedAt && (Number(p.quantity) === 0 || Number(p.quantity) < Number(p.minimumQuantity))).sort((a,b)=>a.quantity-b.quantity || a.name.localeCompare(b.name)), [sourceProducts]);
+  const suggested = (p: InventoryProduct) => Math.max(p.quantityMode === 'decimal' ? .001 : 1, Math.round((Number(p.minimumQuantity)-Number(p.quantity))*1000)/1000);
+  const openShortages = () => {
+    setShortageSelected({}); setShareQueue([]); setShareIndex(0); setShareNotice(''); setShortageOpen(true);
+  };
+  const prepareShortage = async () => {
+    if (shareBusy) return;
+    const selected = shortages.filter(p => Object.prototype.hasOwnProperty.call(shortageSelected,p.id));
+    if (!selected.length) return;
+    if (selected.some(p => { const n=Number(shortageSelected[p.id]); return !Number.isFinite(n)||n<=0||Math.abs(n*1000-Math.round(n*1000))>1e-6||(p.quantityMode!=='decimal'&&!Number.isInteger(n)); })) {
+      setShareNotice('Revise as quantidades de compra selecionadas.'); return;
+    }
+    setShareBusy(true); setShareNotice('');
+    try {
+      const token = await getFamilySessionToken(familyId);
+      const queue = [];
+      for (const p of selected) {
+        const product = products.find(x=>x.id===p.id);
+        const unit = p.unit || 'UN';
+        const text = [
+          '*'+p.name+'*',
+          p.measure ? '📏 *Medida:* '+p.measure : '',
+          p.supplier ? '🏷️ *Marca / referência:* '+p.supplier : '',
+          '📦 *Estoque atual:* '+p.quantity.toLocaleString('pt-BR')+' '+unit,
+          '📋 *Estoque mínimo:* '+p.minimumQuantity.toLocaleString('pt-BR')+' '+unit,
+          '🛒 *Sugestão de compra:* '+Number(shortageSelected[p.id]).toLocaleString('pt-BR')+' '+unit
+        ].filter(Boolean).join('\n');
+        let file: File|null = null;
+        try {
+          let url = product?.fotoUrl;
+          if (p.photoStoragePath && token) {
+            const response = await fetch(homefinApiUrl('/api/inventory-photo'), {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'view',familyId,productId:p.id})});
+            if(response.ok) url=(await response.json()).photoUrl || url;
+          }
+          if (url) {
+            const response=await fetch(url);
+            if(!response.ok) throw Error('Foto indisponível');
+            const blob=await response.blob();
+            if(!blob.type.startsWith('image/')) throw Error('Imagem inválida');
+            const ext=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';
+            file=new File([blob], 'reposicao-'+(queue.length+1)+'.'+ext,{type:blob.type});
+          }
+        } catch { /* show missing photo explicitly */ }
+        queue.push({id:p.id,name:p.name,text,file,photoError:!file});
+      }
+      setShareQueue(queue);setShareIndex(0);
+    } catch (error) {setShareNotice(error instanceof Error?error.message:'Não foi possível preparar o pedido.');}
+    finally {setShareBusy(false);}
+  };
+  const shareShortage = async () => {
+    const item=shareQueue[shareIndex];
+    if(!item || shareBusy) return;
+    setShareBusy(true);setShareNotice('');
+    try {
+      if(item.file && navigator.share && navigator.canShare?.({files:[item.file],text:item.text})) {
+        await navigator.share({files:[item.file],text:item.text});
+        setShareNotice('Compartilhamento concluído no aparelho. Confira a mensagem no WhatsApp e avance para o próximo produto.');
+      } else {
+        setShareNotice('Use os botões de copiar legenda e baixar foto abaixo para anexar manualmente no WhatsApp.');
+      }
+    } catch(error) {
+      if (!(error instanceof Error && error.name==='AbortError')) setShareNotice('Não foi possível compartilhar. Use a legenda e a foto manualmente.');
+    } finally {setShareBusy(false);}
+  };
+
 
   const workspace = useMemo<StockWorkspace>(() => ({
     id: familyId,
@@ -444,7 +515,7 @@ export default function HomeFinInventoryView() {
       onOpenCadastro={() => { setEditingProduct(null); setIsCadastroOpen(true); }}
       onOpenListaProdutos={blocked}
       onOpenHistorico={blocked}
-      onOpenEstoqueCritico={blocked}
+      onOpenEstoqueCritico={openShortages}
     />
   );
 
@@ -465,6 +536,54 @@ export default function HomeFinInventoryView() {
         activeWorkspace={workspace}
         onSelectWorkspace={blocked}
       />
+
+      <div className="px-3 pt-3">
+        <button type="button" onClick={openShortages} className="w-full sm:w-auto rounded-xl bg-rose-700 text-white font-bold px-5 py-3 shadow">PRODUTOS EM FALTA ({shortages.length})</button>
+      </div>
+
+      {shortageOpen && <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-black/70 flex flex-col items-center justify-center p-3" style={{paddingTop:'max(12px,env(safe-area-inset-top))',paddingBottom:'max(12px,env(safe-area-inset-bottom))'}}>
+        <section className="w-full max-w-2xl max-h-full flex flex-col rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white overflow-hidden shadow-2xl">
+          <header className="flex items-center justify-between gap-3 p-4 border-b dark:border-slate-700">
+            <div><h2 className="text-lg font-bold">Produtos em falta</h2><p className="text-xs text-slate-500 dark:text-slate-300">Reposição de estoque • {shortages.length} produtos</p></div>
+            <button disabled={shareBusy} onClick={()=>setShortageOpen(false)} className="p-2 rounded-lg border dark:border-slate-600" aria-label="Fechar">✕</button>
+          </header>
+          <div className="overflow-y-auto min-h-0 p-4 space-y-3">
+            {!shareQueue.length ? <>
+              <div className="flex flex-wrap gap-2 items-center justify-between">
+                <button onClick={()=>setShortageSelected(Object.fromEntries(shortages.map(p=>[p.id,String(suggested(p))])))} disabled={shareBusy} className="text-blue-700 dark:text-blue-300 font-semibold text-sm">Selecionar todos</button>
+                <button onClick={()=>setShortageSelected({})} disabled={shareBusy} className="text-sm underline">Limpar seleção</button>
+              </div>
+              {!shortages.length && <p className="py-8 text-center">Nenhum produto em falta.</p>}
+              {shortages.map(p=>{
+                const selected=Object.prototype.hasOwnProperty.call(shortageSelected,p.id);
+                const photo=products.find(x=>x.id===p.id)?.fotoUrl;
+                return <div key={p.id} className="rounded-xl border dark:border-slate-700 p-3">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" checked={selected} disabled={shareBusy} onChange={e=>setShortageSelected(prev=>{const next={...prev};if(e.target.checked)next[p.id]=String(suggested(p));else delete next[p.id];return next;})} className="mt-2 w-5 h-5 shrink-0"/>
+                    {photo?<img src={photo} alt="" className="w-16 h-16 rounded-lg object-contain bg-slate-100"/>:<div className="w-16 h-16 shrink-0 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs">Sem foto</div>}
+                    <div className="min-w-0 flex-1"><p className="font-bold text-sm break-words">{p.name}</p><p className="text-xs">{p.measure} {p.supplier}</p><p className="text-sm text-rose-700 dark:text-rose-300 font-semibold">Estoque: {p.quantity} • Mínimo: {p.minimumQuantity}</p></div>
+                  </label>
+                  {selected&&<label className="flex items-center justify-between gap-2 mt-3 text-sm">Sugestão de compra<input type="number" min={p.quantityMode==='decimal'?.001:1} step={p.quantityMode==='decimal'?.001:1} value={shortageSelected[p.id]} disabled={shareBusy} onChange={e=>setShortageSelected(prev=>({...prev,[p.id]:e.target.value}))} className="w-28 p-2 border rounded-lg dark:bg-slate-800 dark:border-slate-600"/></label>}
+                </div>;
+              })}
+            </> : shareIndex<shareQueue.length ? <>
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Produto {shareIndex+1} de {shareQueue.length}</p>
+              <p className="text-sm">Compartilhe cada produto separadamente com o fornecedor. Escolha WhatsApp na janela do aparelho.</p>
+              {shareQueue[shareIndex].photoError&&<p className="text-sm text-amber-700 dark:text-amber-300">Foto não cadastrada ou indisponível. Confira antes de enviar somente o texto.</p>}
+              <pre className="whitespace-pre-wrap break-words font-sans text-sm bg-emerald-50 dark:bg-slate-800 p-4 rounded-xl">{shareQueue[shareIndex].text}</pre>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={async()=>{try{await navigator.clipboard.writeText(shareQueue[shareIndex].text);setShareNotice('Legenda copiada.');}catch{setShareNotice('Selecione e copie a legenda manualmente.');}}} className="border rounded-lg px-3 py-2 text-sm">Copiar legenda</button>
+                {shareQueue[shareIndex].file&&<button onClick={()=>{const file=shareQueue[shareIndex].file!;const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}} className="border rounded-lg px-3 py-2 text-sm">Baixar foto</button>}
+                <a href={'https://wa.me/?text='+encodeURIComponent(shareQueue[shareIndex].text)} target="_blank" rel="noopener noreferrer" className="border rounded-lg px-3 py-2 text-sm">Abrir WhatsApp (texto)</a>
+              </div>
+            </> : <p className="text-center py-8 font-semibold">Fila de reposição finalizada. Confira os envios no WhatsApp.</p>}
+            {shareNotice&&<p role="status" className="text-sm p-3 bg-blue-50 dark:bg-slate-800 rounded-xl">{shareNotice}</p>}
+          </div>
+          <footer className="p-4 border-t dark:border-slate-700 flex flex-wrap gap-2">
+            {!shareQueue.length?<button disabled={shareBusy||!Object.keys(shortageSelected).length} onClick={()=>void prepareShortage()} className="flex-1 bg-emerald-700 text-white rounded-xl py-3 font-bold disabled:opacity-50">{shareBusy?'Preparando fotos...':'Enviar selecionados ('+Object.keys(shortageSelected).length+')'}</button>:shareIndex<shareQueue.length?<><button disabled={shareBusy||!shareQueue[shareIndex].file} onClick={()=>void shareShortage()} className="flex-1 bg-emerald-700 text-white rounded-xl py-3 px-3 font-bold disabled:opacity-50">Compartilhar foto + texto</button><button disabled={shareBusy} onClick={()=>{setShareIndex(i=>i+1);setShareNotice('');}} className="border rounded-xl px-4 py-3 font-semibold">Próximo</button></>:<button onClick={()=>setShortageOpen(false)} className="flex-1 bg-emerald-700 text-white rounded-xl py-3 font-bold">Concluir</button>}
+          </footer>
+        </section>
+      </div>}
 
       {message && (
         <div className="bg-amber-100 border-b border-amber-300
