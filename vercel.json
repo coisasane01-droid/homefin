@@ -2,7 +2,22 @@
   "rewrites": [
     {
       "source": "/c/:slug",
+      "has": [
+        {
+          "type": "query",
+          "key": "view",
+          "value": "1"
+        }
+      ],
       "destination": "/index.html"
+    },
+    {
+      "source": "/c/:slug",
+      "destination": "/api/family-data?mode=virtual-cards&cardView=page&slug=:slug"
+    },
+    {
+      "source": "/c-image/:slug",
+      "destination": "/api/family-data?mode=virtual-cards&cardView=image&slug=:slug"
     },
     {
       "source": "/api/push-due-bills",
