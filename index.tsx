@@ -14,8 +14,12 @@ type HomeFinWindow = Window & {
   __homefinAppInstalled?: boolean;
 };
 
+const isPublicCard = /^\/c\/[a-z0-9-]+\/?$/.test(window.location.pathname);
+if (isPublicCard) document.getElementById('homefin-startup-splash')?.remove();
+
 // Captura a instalação do PWA desde o início do aplicativo.
 window.addEventListener('beforeinstallprompt', (event: Event) => {
+  if (isPublicCard) return;
   const appWindow = window as HomeFinWindow;
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -34,7 +38,7 @@ window.addEventListener('appinstalled', () => {
   window.dispatchEvent(new Event('homefin-app-installed'));
 });
 
-startGlobalDomTranslation();
+if (!isPublicCard) startGlobalDomTranslation();
 
 const container = document.getElementById('root');
 if (container) {
@@ -70,7 +74,7 @@ function updateAdminFavicon() {
 updateAdminFavicon();
 window.addEventListener('hashchange', updateAdminFavicon);
 
-if ('serviceWorker' in navigator) {
+if (!isPublicCard && 'serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     let refreshing = false;
 
