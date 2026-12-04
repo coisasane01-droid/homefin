@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/c/:slug",
+      "destination": "/index.html"
+    },
+    {
       "source": "/api/push-due-bills",
       "destination": "/api/push?mode=due-bills"
     },
