@@ -33,7 +33,7 @@ import { saasDb } from './services/saasDb';
 import VirtualCards, { PublicVirtualCard } from './pages/VirtualCards';
 import StartupSplash from './components/StartupSplash';
 
-const App: React.FC = () => {
+const MainApp: React.FC = () => {
   const [isLoading, setIsLoading] = React.useState(true);
   const [showStartupSplash, setShowStartupSplash] = React.useState(true);
 
@@ -65,9 +65,6 @@ const App: React.FC = () => {
   void syncInBackground();
 }, []);
 
-  if (/^\/c\/[a-z0-9-]+\/?$/.test(window.location.pathname)) {
-    return <HashRouter><Routes><Route path="*" element={<PublicVirtualCard slugOverride={window.location.pathname.split('/')[2]} />} /></Routes></HashRouter>;
-  }
   if (isLoading) {
     return <LoadingScreen />;
   }
@@ -234,4 +231,9 @@ const App: React.FC = () => {
   );
 };
 
+const App: React.FC = () => {
+  const match = window.location.pathname.match(/^\/c\/([a-z0-9-]+)\/?$/);
+  if (match) return <HashRouter><PublicVirtualCard slugOverride={match[1]} /></HashRouter>;
+  return <MainApp />;
+};
 export default App;
