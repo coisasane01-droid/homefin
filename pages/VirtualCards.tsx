@@ -86,7 +86,7 @@ async function copyNamedCardLink(card:Card){
 }
 function CardView({card,preview=false}:{card:Card;preview?:boolean}){
  const p=card.profile;const [notice,setNotice]=useState('');
- const safePreview=preview&&typeof navigator!=='undefined'&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+ const safePreview=preview;
  const effect=p.motionEffect||'aurora';const intensity=p.motionIntensity||'balanced';const speed=p.motionSpeed||'normal';const motionColor=p.motionColor||p.accent||'#18d9ff';const theme=p.theme||'noite';const palette=themePresets[theme]||themePresets.noite;
  const duration=speed==='slow'?'19s':speed==='fast'?'7s':'12s';
  const particles=effect==='particles'?Array.from({length:20},(_,i)=>i):effect==='cinematic'?Array.from({length:4},(_,i)=>i):[];
