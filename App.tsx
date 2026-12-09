@@ -31,6 +31,7 @@ import Spreadsheets from './pages/Spreadsheets';
 import InventoryAIStudio from './pages/InventoryAIStudio';
 import { saasDb } from './services/saasDb';
 import VirtualCards, { PublicVirtualCard } from './pages/VirtualCards';
+import NfcLocator, { PublicNfcLocator } from './pages/NfcLocator';
 import StartupSplash from './components/StartupSplash';
 
 const MainApp: React.FC = () => {
@@ -83,6 +84,7 @@ const MainApp: React.FC = () => {
         <Route path="/admin" element={<AdminLogin />} />
         <Route path="/admin/panel" element={<AdminPanelGuard />} />
         <Route element={<FamilySessionGuard />}>
+        <Route path="/nfc-locator" element={<Layout><NfcLocator /></Layout>} />
         <Route path="/virtual-cards" element={<Layout><VirtualCards /></Layout>} />
         <Route path="/support" element={<Layout><Support /></Layout>} />
 
@@ -232,6 +234,8 @@ const MainApp: React.FC = () => {
 };
 
 const App: React.FC = () => {
+  const nfc = window.location.pathname.match(/^\/nfc\/([0-9a-f-]{36})\/?$/i);
+  if(nfc) return <PublicNfcLocator token={nfc[1]} />;
   const match = window.location.pathname.match(/^\/c\/([a-z0-9-]+)\/?$/);
   if (match) return <HashRouter><PublicVirtualCard slugOverride={match[1]} /></HashRouter>;
   return <MainApp />;
