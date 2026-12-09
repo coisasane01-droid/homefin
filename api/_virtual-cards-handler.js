@@ -66,6 +66,25 @@ export default async function handler(req,res){
    return res.status(200).send(html);
  }
  const b=req.body||{};
+ if(typeof b.action==='string'&&b.action.startsWith('nfc-')){
+ const tags=async(q,method='GET',body)=>{const r=await fetch(url+'/rest/v1/homefin_nfc_tags?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('NFC database');return r.status===204?[]:await r.json();};
+ if(['nfc-public','nfc-report'].includes(b.action)){
+ if(!uuidOk(b.token))return send(404,{error:'Etiqueta indisponível.'});
+ const scope={token:'eq.'+b.token,lost:'eq.true'};
+ if(b.action==='nfc-public'){const rows=await tags({...scope,select:'name',limit:'1'});return rows.length?send(200,{name:rows[0].name}):send(404,{error:'Etiqueta não está em modo perdido.'});}
+ if(b.consent!==true||typeof b.latitude!=='number'||typeof b.longitude!=='number'||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return send(400,{error:'Localização inválida ou não autorizada.'});
+ const now=new Date();const rows=await tags({...scope,or:'(reported_at.is.null,reported_at.lt.'+new Date(now.getTime()-60000).toISOString()+')'},'PATCH',{latitude:b.latitude,longitude:b.longitude,accuracy:typeof b.accuracy==='number'&&Number.isFinite(b.accuracy)&&b.accuracy>=0?b.accuracy:null,reported_at:now.toISOString()});return rows.length?send(200,{success:true}):send(429,{error:'Etiqueta indisponível ou envio recente. Aguarde um minuto.'});
+ }
+ const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
+ const scope={family_id:'eq.'+familyId};
+ if(b.action==='nfc-list')return send(200,{tags:await tags({...scope,order:'created_at.desc',limit:'100'})});
+ if(b.action==='nfc-create'){const name=str(b.name,100);if(!name)return send(400,{error:'Informe o nome do objeto.'});const rows=await tags({},'POST',{family_id:familyId,name});return send(200,{tag:rows[0]});}
+ if(!uuidOk(b.id))return send(400,{error:'Etiqueta inválida.'});
+ if(b.action==='nfc-delete'){await tags({...scope,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
+ if(b.action==='nfc-mode'){await tags({...scope,id:'eq.'+b.id},'PATCH',b.lost===true?{lost:true}:{lost:false,latitude:null,longitude:null,accuracy:null,reported_at:null});return send(200,{success:true});}
+ return send(400,{error:'Ação inválida.'});
+ }
+
  if(b.action==='public'){const slug=str(b.slug,40);if(!slugOk(slug))return send(404,{error:'Cartão indisponível.'});const rows=await db({slug:'eq.'+slug,published:'eq.true',select:'slug,profile',limit:'1'});return rows.length?send(200,{card:rows[0]}):send(404,{error:'Cartão indisponível.'});}
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
  if(b.action==='video-upload'){
