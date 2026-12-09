@@ -57,6 +57,8 @@ export default async function handler(req,res){
      if(!response.ok)throw Error('HTML indisponível');
      html=await response.text();
      if(!html.includes('id="root"')||!html.includes('</head>'))throw Error('HTML inválido');
+     const initial=JSON.stringify({slug,profile:p}).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+     html=html.replace('</head>','<script type="application/json" id="homefin-public-card-data">'+initial+'</script></head>');
      html=html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i,'').replace(/<meta\s+name="description"[^>]*>/i,'').replace(/<link\b[^>]*rel="(?:manifest|apple-touch-icon)"[^>]*>/gi,'').replace('</head>',tags+'</head>');
    }catch{
      const next=canonical+'?view=1';
