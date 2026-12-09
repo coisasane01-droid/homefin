@@ -31,7 +31,7 @@ export default async function handler(req,res){
      if(p.phone||p.whatsapp)lines.push('TEL;TYPE=CELL:'+escapeV(p.phone||p.whatsapp));
      if(p.email)lines.push('EMAIL;TYPE=INTERNET:'+escapeV(p.email));
      if(p.address||p.city)lines.push('ADR;TYPE=WORK:;;'+escapeV(p.address)+';'+escapeV(p.city)+';;;');
-     lines.push('URL:https://homefinapp.vercel.app/c/'+slug,'END:VCARD');
+     lines.push('URL:https://meuslinkss.xyz/'+slug,'END:VCARD');
      res.setHeader('Content-Type','text/vcard; charset=utf-8');
      res.setHeader('Content-Disposition','attachment; filename="'+slug+'.vcf"');
      res.setHeader('X-Content-Type-Options','nosniff');
@@ -45,7 +45,7 @@ export default async function handler(req,res){
      return res.status(200).send(Buffer.from(m[2],'base64'));
    }
    const origin='https://homefinapp.vercel.app';
-   const canonical=origin+'/c/'+slug;
+   const canonical='https://meuslinkss.xyz/'+slug;
    const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
    const title=(p.linkLabel||'').trim()||p.name||'Cartão Virtual';
    const description=[p.role,p.company,p.bio].filter(Boolean).join(' · ').slice(0,220)||'Conheça meu cartão virtual e entre em contato.';
@@ -59,7 +59,7 @@ export default async function handler(req,res){
      if(!html.includes('id="root"')||!html.includes('</head>'))throw Error('HTML inválido');
      html=html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i,'').replace(/<meta\s+name="description"[^>]*>/i,'').replace(/<link\b[^>]*rel="(?:manifest|apple-touch-icon)"[^>]*>/gi,'').replace('</head>',tags+'</head>');
    }catch{
-     const next='/c/'+slug+'?view=1';
+     const next=canonical+'?view=1';
      html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+tags+'</head><body><a href="'+next+'">Abrir cartão</a><script>location.replace('+JSON.stringify(next)+')</script></body></html>';
    }
    res.setHeader('Content-Type','text/html; charset=utf-8');
