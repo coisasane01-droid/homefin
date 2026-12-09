@@ -14,7 +14,7 @@ type HomeFinWindow = Window & {
   __homefinAppInstalled?: boolean;
 };
 
-const isPublicCard = /^\/c\/[a-z0-9-]+\/?$/.test(window.location.pathname);
+const isPublicCard = (['meuslinkss.xyz','www.meuslinkss.xyz'].includes(window.location.hostname) || /^\/(?:c|nfc)\/[^/]+\/?$/.test(window.location.pathname));
 if (isPublicCard) document.getElementById('homefin-startup-splash')?.remove();
 
 // Captura a instalação do PWA desde o início do aplicativo.
