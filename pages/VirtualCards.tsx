@@ -36,10 +36,12 @@ async function request(body:Record<string,unknown>,auth=false){
  const r=await fetch(homefinApiUrl('/api/family-data?mode=virtual-cards'),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({...body,...(auth?{familyId}:{})})});
  const d=await r.json();if(!r.ok)throw Error(d.error||'Falha na comunicação.');return d;
 }
-function downloadContact(p:Profile){
+function contactFile(p:Profile){
  const esc=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
  const text=['BEGIN:VCARD','VERSION:3.0','FN:'+esc(p.name),'N:'+esc(p.name)+';;;;','ORG:'+esc(p.company),'TITLE:'+esc(p.role),'TEL;TYPE=CELL:'+esc(p.phone||p.whatsapp),'EMAIL:'+esc(p.email),'ADR;TYPE=WORK:;;'+esc(p.address)+';;;;','END:VCARD'].join('\r\n');
- const url=URL.createObjectURL(new Blob([text],{type:'text/vcard;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='contato.vcf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ return new File([text+'\r\n'],'contato.vcf',{type:'text/vcard'});
+}
+function downloadContact(p:Profile){const url=URL.createObjectURL(contactFile(p));const a=document.createElement('a');a.href=url;a.download='contato.vcf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function createSharePreview(p:Profile):Promise<string>{
  const source=p.photo||p.logo||p.cover||(p.mediaType==='image'?p.mediaImage:'');
@@ -95,7 +97,7 @@ async function copyNamedCardLink(card:Card){
  await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([a.outerHTML],{type:'text/html'}),'text/plain':new Blob([url],{type:'text/plain'})})]);
 }
 function CardView({card,preview=false}:{card:Card;preview?:boolean}){
- const p=card.profile;const [notice,setNotice]=useState('');
+ const p=card.profile;const [notice,setNotice]=useState('');const [contactOpen,setContactOpen]=useState(false);const inApp=/Instagram|FBAN|FBAV/i.test(navigator.userAgent);const saveContact=async()=>{const file=contactFile(p);try{if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return;}}catch(e){if((e as Error).name==='AbortError')return;}if(inApp){setContactOpen(true);return;}downloadContact(p);setContactOpen(true);};
  const safePreview=preview;
  const effect=p.motionEffect||'aurora';const intensity=p.motionIntensity||'balanced';const speed=p.motionSpeed||'normal';const motionColor=p.motionColor||p.accent||'#18d9ff';const theme=p.theme||'noite';const palette=themePresets[theme]||themePresets.noite;
  const duration=speed==='slow'?'19s':speed==='fast'?'7s':'12s';
@@ -119,7 +121,8 @@ function CardView({card,preview=false}:{card:Card;preview?:boolean}){
  {mediaPosition==='middle'&&renderVideo(false)}
  {!isImage&&mediaPosition==='link'&&p.mediaUrl&&/^https:\/\//i.test(p.mediaUrl)&&<a href={p.mediaUrl} target="_blank" rel="noopener noreferrer" className={action+' hf-vcard-secondary'} style={style}>▶ Assistir vídeo</a>}
  {p.whatsapp&&<a className={action+' hf-vcard-primary'} style={{'--motion-color':motionColor} as React.CSSProperties} href={'https://wa.me/'+digits(p.whatsapp).replace('+','')} target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>}
- {preview?<button type="button" className={action+' w-full hf-vcard-secondary'} style={style} onClick={()=>downloadContact(p)}>Salvar meu contato</button>:<a className={action+' w-full hf-vcard-secondary'} style={style} href={'/api/family-data?mode=virtual-cards&cardView=contact&slug='+encodeURIComponent(card.slug)}>Salvar meu contato</a>}
+ <button type="button" className={action+' w-full hf-vcard-secondary'} style={style} onClick={()=>void saveContact()}>Salvar meu contato</button>
+ {contactOpen&&<div role="region" aria-label="Salvar contato" className="rounded-2xl border border-white/30 p-4 space-y-3 text-sm"><strong>Adicionar {p.name} aos contatos</strong><p>{inApp?'No Instagram, toque nos três pontos do navegador e escolha Abrir no navegador externo (Safari ou Chrome). Depois toque novamente em Salvar meu contato.':'Abra o arquivo de contato baixado e escolha adicionar aos contatos.'}</p>{!preview&&<a className={action+' w-full'} style={style} href={'/api/family-data?mode=virtual-cards&cardView=contact&slug='+encodeURIComponent(card.slug)} target="_blank" rel="noopener noreferrer">Abrir arquivo de contato (.vcf)</a>}<button type="button" className={action+' w-full'} style={style} onClick={async()=>{try{await navigator.clipboard.writeText(p.phone||p.whatsapp||p.email||p.name);setNotice('Contato copiado.');}catch{setNotice('Copie o número exibido abaixo.');}}}>Copiar telefone ou e-mail</button><p className="select-all">{p.phone||p.whatsapp||p.email}</p><button type="button" className="underline" onClick={()=>setContactOpen(false)}>Fechar</button></div>}
  <div className="grid grid-cols-2 gap-2">{p.phone&&<a className={action} style={style} href={'tel:'+digits(p.phone)}>Ligar</a>}{p.email&&<a className={action} style={style} href={'mailto:'+encodeURIComponent(p.email)}>E-mail</a>}{p.address&&<a className={action} style={style} href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.address)} target="_blank" rel="noopener noreferrer">Localização</a>}<button type="button" className={action} style={style} onClick={share}><span aria-hidden="true" style={{display:"inline-flex",verticalAlign:"middle",marginRight:8}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.5 6.6-4M8.7 13.5l6.6 4"/></svg></span>Compartilhar</button></div>
  {p.banner?.position==='before'&&<HorizontalBanner b={p.banner}/>}
  {p.links.map((l,i)=><React.Fragment key={i}>{i===Math.floor(p.links.length/2)&&p.banner?.position==='middle'&&<HorizontalBanner b={p.banner}/>} {/^https?:\/\//i.test(l.url)&&<a key={i} href={l.url} target="_blank" rel="noopener noreferrer" className="hf-vcard-link">{l.icon!=='none'&&<span className="hf-vcard-link-icon" style={l.icon==='custom'&&l.iconImage?{background:'transparent',border:0,boxShadow:'none',padding:0}:undefined}>{l.icon==='custom'&&l.iconImage?<img src={l.iconImage} alt="" className="w-full h-full object-contain" style={{background:'transparent'}}/>:l.icon&&l.icon!=='custom'?l.icon:autoLinkIcon(l)}</span>}<span className="min-w-0 flex-1"><strong className="block break-words">{l.title}</strong><span className="text-sm opacity-75 break-words">{l.description}</span></span><span style={{color:motionColor}}>→</span></a>}</React.Fragment>)}
