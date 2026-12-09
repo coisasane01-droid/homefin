@@ -36,6 +36,17 @@ async function supabaseRequest(path, init = {}) {
 }
 
 export default async function handler(req, res) {
+  // Public card and NFC endpoints accept the dedicated public domain only.
+  const publicOrigin = req.headers?.origin === 'https://meuslinkss.xyz';
+  if (publicOrigin && req.query?.mode === 'virtual-cards') {
+    res.setHeader('Access-Control-Allow-Origin', 'https://meuslinkss.xyz');
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    if (['GET','HEAD'].includes(req.method) || (req.method === 'POST' && ['public','nfc-public','nfc-report'].includes(req.body?.action))) return virtualCardsHandler(req,res);
+    return json(res,403,{error:'Operação indisponível no domínio público.'});
+  }
   if (handleCors(req, res)) return;
   if (req.query?.mode === 'virtual-cards' && ['GET','HEAD'].includes(req.method)) return virtualCardsHandler(req,res);
   if (req.method !== 'POST') {
