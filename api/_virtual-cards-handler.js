@@ -71,7 +71,7 @@ export default async function handler(req,res){
  if(['nfc-public','nfc-report'].includes(b.action)){
  if(!uuidOk(b.token))return send(404,{error:'Etiqueta indisponível.'});
  const scope={token:'eq.'+b.token,lost:'eq.true'};
- if(b.action==='nfc-public'){const rows=await tags({...scope,select:'name',limit:'1'});return rows.length?send(200,{name:rows[0].name}):send(404,{error:'Etiqueta não está em modo perdido.'});}
+ if(b.action==='nfc-public'){const rows=await tags({token:'eq.'+b.token,select:'*',limit:'1'});const t=rows[0];if(!t)return send(404,{error:'Etiqueta indisponível.'});if(t.lost)return send(200,{name:t.name});if(t.card_id){const cards=await db({id:'eq.'+t.card_id,family_id:'eq.'+t.family_id,published:'eq.true',select:'slug',limit:'1'});if(cards.length)return send(200,{cardSlug:cards[0].slug});}return send(404,{error:'Etiqueta em modo normal, sem cartão publicado vinculado.'});}
  if(b.consent!==true||typeof b.latitude!=='number'||typeof b.longitude!=='number'||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return send(400,{error:'Localização inválida ou não autorizada.'});
  const now=new Date();const rows=await tags({...scope,or:'(reported_at.is.null,reported_at.lt.'+new Date(now.getTime()-60000).toISOString()+')'},'PATCH',{latitude:b.latitude,longitude:b.longitude,accuracy:typeof b.accuracy==='number'&&Number.isFinite(b.accuracy)&&b.accuracy>=0?b.accuracy:null,reported_at:now.toISOString()});return rows.length?send(200,{success:true}):send(429,{error:'Etiqueta indisponível ou envio recente. Aguarde um minuto.'});
  }
@@ -80,6 +80,7 @@ export default async function handler(req,res){
  if(b.action==='nfc-list')return send(200,{tags:await tags({...scope,order:'created_at.desc',limit:'100'})});
  if(b.action==='nfc-create'){const name=str(b.name,100);if(!name)return send(400,{error:'Informe o nome do objeto.'});const rows=await tags({},'POST',{family_id:familyId,name});return send(200,{tag:rows[0]});}
  if(!uuidOk(b.id))return send(400,{error:'Etiqueta inválida.'});
+ if(b.action==='nfc-link'){if(b.cardId!==null&&!uuidOk(b.cardId))return send(400,{error:'Cartão inválido.'});if(b.cardId){const cards=await db({...scope,id:'eq.'+b.cardId,published:'eq.true',select:'id',limit:'1'});if(!cards.length)return send(404,{error:'Cartão publicado não encontrado.'});}const rows=await tags({...scope,id:'eq.'+b.id},'PATCH',{card_id:b.cardId});return rows.length?send(200,{success:true}):send(404,{error:'Etiqueta não encontrada.'});}
  if(b.action==='nfc-delete'){await tags({...scope,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
  if(b.action==='nfc-mode'){await tags({...scope,id:'eq.'+b.id},'PATCH',b.lost===true?{lost:true}:{lost:false,latitude:null,longitude:null,accuracy:null,reported_at:null});return send(200,{success:true});}
  return send(400,{error:'Ação inválida.'});
