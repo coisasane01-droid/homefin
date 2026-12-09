@@ -33,7 +33,7 @@ export default async function handler(req,res){
      if(p.address||p.city)lines.push('ADR;TYPE=WORK:;;'+escapeV(p.address)+';'+escapeV(p.city)+';;;');
      lines.push('URL:https://meuslinkss.xyz/'+slug,'END:VCARD');
      res.setHeader('Content-Type','text/vcard; charset=utf-8');
-     res.setHeader('Content-Disposition','attachment; filename="'+slug+'.vcf"');
+     res.setHeader('Content-Disposition','inline; filename="'+slug+'.vcf"');
      res.setHeader('X-Content-Type-Options','nosniff');
      return res.status(200).send(lines.join('\r\n')+'\r\n');
    }
