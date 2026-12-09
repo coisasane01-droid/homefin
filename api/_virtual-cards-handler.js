@@ -19,10 +19,24 @@ export default async function handler(req,res){
  if(req.method==='GET'||req.method==='HEAD'){
    const slug=str(req.query?.slug,40);
    const action=req.query?.cardView;
-   if(!slugOk(slug)||!['page','image'].includes(action))return send(404,{error:'Cartão indisponível.'});
+   if(!slugOk(slug)||!['page','image','contact'].includes(action))return send(404,{error:'Cartão indisponível.'});
    const rows=await db({slug:'eq.'+slug,published:'eq.true',select:'slug,profile,updated_at',limit:'1'});
    if(!rows.length)return send(404,{error:'Cartão indisponível.'});
    const p=profile(rows[0].profile||{});
+   if(action==='contact'){
+     const escapeV=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+     const lines=['BEGIN:VCARD','VERSION:3.0','FN:'+escapeV(p.name),'N:'+escapeV(p.name)+';;;;'];
+     if(p.company)lines.push('ORG:'+escapeV(p.company));
+     if(p.role)lines.push('TITLE:'+escapeV(p.role));
+     if(p.phone||p.whatsapp)lines.push('TEL;TYPE=CELL:'+escapeV(p.phone||p.whatsapp));
+     if(p.email)lines.push('EMAIL;TYPE=INTERNET:'+escapeV(p.email));
+     if(p.address||p.city)lines.push('ADR;TYPE=WORK:;;'+escapeV(p.address)+';'+escapeV(p.city)+';;;');
+     lines.push('URL:https://homefinapp.vercel.app/c/'+slug,'END:VCARD');
+     res.setHeader('Content-Type','text/vcard; charset=utf-8');
+     res.setHeader('Content-Disposition','attachment; filename="'+slug+'.vcf"');
+     res.setHeader('X-Content-Type-Options','nosniff');
+     return res.status(200).send(lines.join('\r\n')+'\r\n');
+   }
    const img=p.shareImage||p.photo||p.logo||p.cover;
    if(action==='image'){
      const m=img.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
