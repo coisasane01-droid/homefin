@@ -238,6 +238,11 @@ const App: React.FC = () => {
   if(nfc) return <PublicNfcLocator token={nfc[1]} />;
   const match = window.location.pathname.match(/^\/c\/([a-z0-9-]+)\/?$/);
   if (match) return <HashRouter><PublicVirtualCard slugOverride={match[1]} /></HashRouter>;
+  if (['meuslinkss.xyz','www.meuslinkss.xyz'].includes(window.location.hostname)) {
+    const short = window.location.pathname.match(/^\/([a-z0-9][a-z0-9-]{2,39})\/?$/);
+    if(short) return <HashRouter><PublicVirtualCard slugOverride={short[1]} /></HashRouter>;
+    return <main className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center gap-4"><h1 className="text-3xl font-bold">Meus Links</h1><p>Cartões virtuais e etiquetas NFC.</p><a className="rounded-xl bg-sky-600 px-5 py-3" href="https://homefinapp.vercel.app/">Criar meu cartão</a></main>;
+  }
   return <MainApp />;
 };
 export default App;
