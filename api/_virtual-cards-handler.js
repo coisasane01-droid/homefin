@@ -75,7 +75,17 @@ export default async function handler(req,res){
  const scope={token:'eq.'+b.token,lost:'eq.true'};
  if(b.action==='nfc-public'){const rows=await tags({token:'eq.'+b.token,select:'*',limit:'1'});const t=rows[0];if(!t)return send(404,{error:'Etiqueta indisponível.'});if(t.lost)return send(200,{name:t.category==='child'||t.category==='senior'?'Pessoa que precisa de ajuda':t.name,category:t.category||'object',contact:t.contact||''});if(t.card_id){const cards=await db({id:'eq.'+t.card_id,family_id:'eq.'+t.family_id,published:'eq.true',select:'slug',limit:'1'});if(cards.length)return send(200,{cardSlug:cards[0].slug});}return send(404,{error:'Etiqueta em modo normal, sem cartão publicado vinculado.'});}
  if(b.consent!==true||typeof b.latitude!=='number'||typeof b.longitude!=='number'||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return send(400,{error:'Localização inválida ou não autorizada.'});
- const now=new Date();const rows=await tags({...scope,or:'(reported_at.is.null,reported_at.lt.'+new Date(now.getTime()-60000).toISOString()+')'},'PATCH',{latitude:b.latitude,longitude:b.longitude,accuracy:typeof b.accuracy==='number'&&Number.isFinite(b.accuracy)&&b.accuracy>=0?b.accuracy:null,reported_at:now.toISOString()});return rows.length?send(200,{success:true}):send(429,{error:'Etiqueta indisponível ou envio recente. Aguarde um minuto.'});
+ const now=new Date();const rows=await tags({...scope,or:'(reported_at.is.null,reported_at.lt.'+new Date(now.getTime()-60000).toISOString()+')'},'PATCH',{latitude:b.latitude,longitude:b.longitude,accuracy:typeof b.accuracy==='number'&&Number.isFinite(b.accuracy)&&b.accuracy>=0?b.accuracy:null,reported_at:now.toISOString()});if(!rows.length)return send(429,{error:'Etiqueta indisponível ou envio recente. Aguarde um minuto.'});
+ try{
+ const publicKey=process.env.VAPID_PUBLIC_KEY,privateKey=process.env.VAPID_PRIVATE_KEY;
+ if(publicKey&&privateKey){
+ const push=(await import('web-push')).default;
+ const q=new URLSearchParams({family_id:'eq.'+rows[0].family_id,user_type:'eq.family',select:'endpoint,subscription',limit:'100'});
+ const response=await fetch(url+'/rest/v1/homefin_push_subscriptions?'+q,{headers:{apikey:key,Authorization:'Bearer '+key}});
+ if(response.ok){const subscriptions=await response.json();await Promise.allSettled(subscriptions.map(async item=>{try{await push.sendNotification(typeof item.subscription==='string'?JSON.parse(item.subscription):item.subscription,JSON.stringify({title:'HomeFin · Proteção Familiar',body:'Uma localização autorizada foi recebida. Abra o HomeFin para consultar.',url:'/#/family-protection',tag:'homefin-nfc-recovery'}),{TTL:300,timeout:5000,vapidDetails:{subject:'https://homefinapp.vercel.app',publicKey,privateKey}});}catch(e){if(e.statusCode===404||e.statusCode===410){await fetch(url+'/rest/v1/homefin_push_subscriptions?'+new URLSearchParams({family_id:'eq.'+rows[0].family_id,endpoint:'eq.'+item.endpoint}),{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+key}});}}}));}
+ }
+ }catch(e){console.error('NFC push delivery failed');}
+ return send(200,{success:true});
  }
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
  const scope={family_id:'eq.'+familyId};
