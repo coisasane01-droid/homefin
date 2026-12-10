@@ -122,6 +122,20 @@ export default async function handler(req,res){
 
  if(b.action==='public'){const slug=str(b.slug,40);if(!slugOk(slug))return send(404,{error:'Cartão indisponível.'});const rows=await db({slug:'eq.'+slug,published:'eq.true',select:'slug,profile',limit:'1'});return rows.length?send(200,{card:{slug:rows[0].slug,profile:profile(rows[0].profile||{})}}):send(404,{error:'Cartão indisponível.'});}
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
+ if(['pet-care-list','pet-care-save','pet-care-delete'].includes(b.action)){
+ const petId=str(b.petId,36);if(!uuidOk(petId))return send(400,{error:'Pet inválido.'});
+ const [pet]=await db({family_id:'eq.'+familyId,id:'eq.'+petId,select:'id,profile',limit:'1'});if(!pet?.profile?.petBio?.enabled)return send(404,{error:'Pet não encontrado.'});
+ const scope={family_id:'eq.'+familyId,pet_id:'eq.'+petId};
+ const call=async(q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_pet_care?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('pet care storage');return response.status===204?[]:await response.json();};
+ if(b.action==='pet-care-list')return send(200,{records:await call({...scope,order:'event_date.desc,created_at.desc',limit:'500'})});
+ if(b.action==='pet-care-delete'){if(!uuidOk(b.id))return send(400,{error:'Registro inválido.'});await call({...scope,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
+ const category=b.category,title=str(b.title,160),notes=str(b.notes,2000),date=str(b.event_date,10),next=str(b.next_date,10),amount=b.amount==null||b.amount===''?null:Number(b.amount);
+ const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+ if(!['vaccine','medicine','food','exam','expense'].includes(category)||!title||!validDate(date)||(next&&!validDate(next))||(amount!==null&&(!Number.isFinite(amount)||amount<0||amount>99999999)))return send(400,{error:'Confira os dados do registro.'});
+ const record={category,title,notes,event_date:date,next_date:next||null,amount,updated_at:new Date().toISOString()};
+ if(b.id&&!uuidOk(b.id))return send(400,{error:'Registro inválido.'});
+ const rows=b.id?await call({...scope,id:'eq.'+b.id},'PATCH',record):await call({},'POST',{...record,family_id:familyId,pet_id:petId});return rows.length?send(200,{record:rows[0]}):send(404,{error:'Registro não encontrado.'});
+ }
  if(['poster-list','poster-save','poster-delete','poster-get','poster-duplicate','poster-rename'].includes(b.action)){
  const q={family_id:'eq.'+familyId};
  const call=async(params,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_saved_posters?'+new URLSearchParams(params),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('poster storage');return response.status===204?[]:await response.json();};
