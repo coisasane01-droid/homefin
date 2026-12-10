@@ -17,6 +17,17 @@ export default async function handler(req,res){
  if(!url||!key)return send(503,{error:'Serviço indisponível.'});
  const db=async(q,method='GET',body)=>{const r=await fetch(url+'/rest/v1/homefin_virtual_cards?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok){const e=new Error('Falha no banco de cartões.');e.status=r.status;throw e;}return r.status===204?[]:await r.json();};
  if(req.method==='GET'||req.method==='HEAD'){
+   if(req.query?.cardView==='nfc'){
+     const token=str(req.query?.token,36);
+     if(!uuidOk(token))return send(404,{error:'Etiqueta indisponível.'});
+     const response=await fetch(url+'/rest/v1/homefin_nfc_tags?'+new URLSearchParams({token:'eq.'+token,select:'lost,card_id,family_id',limit:'1'}),{headers:{apikey:key,Authorization:'Bearer '+key}});
+     if(!response.ok)return send(503,{error:'Serviço indisponível.'});
+     const [tag]=await response.json();
+     if(!tag)return send(404,{error:'Etiqueta indisponível.'});
+     let next='https://meuslinkss.xyz/nfc/'+token+'?view=1';
+     if(!tag.lost&&tag.card_id){const cards=await db({id:'eq.'+tag.card_id,family_id:'eq.'+tag.family_id,published:'eq.true',select:'slug',limit:'1'});if(cards.length&&slugOk(cards[0].slug))next='https://meuslinkss.xyz/'+cards[0].slug;}
+     res.setHeader('Location',next);return res.status(302).end();
+   }
    const slug=str(req.query?.slug,40);
    const action=req.query?.cardView;
    if(!slugOk(slug)||!['page','image','contact'].includes(action))return send(404,{error:'Cartão indisponível.'});
