@@ -79,6 +79,17 @@ export default async function handler(req,res){
  }
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
  const scope={family_id:'eq.'+familyId};
+ if(b.action.startsWith('nfc-gps-')){
+ const gps=async(q,method='GET',body)=>{const r=await fetch(url+'/rest/v1/homefin_family_gps?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('GPS database');return r.status===204?[]:await r.json();};
+ const fields='id,name,latitude,longitude,accuracy,updated_at';
+ if(b.action==='nfc-gps-list')return send(200,{devices:await gps({...scope,select:fields,limit:'100'})});
+ if(b.action==='nfc-gps-delete'){if(!uuidOk(b.id))return send(400,{error:'Aparelho inválido.'});await gps({...scope,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
+ if(!uuidOk(b.secret))return send(400,{error:'Chave do aparelho inválida.'});
+ const hash=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(b.secret))),x=>x.toString(16).padStart(2,'0')).join('');
+ if(b.action==='nfc-gps-create'){const name=str(b.name,100);if(!name||b.consent!==true)return send(400,{error:'Autorização necessária.'});const rows=await gps({},'POST',{family_id:familyId,name,secret_hash:hash});return send(200,{id:rows[0].id});}
+ if(b.action==='nfc-gps-update'){if(!uuidOk(b.id)||b.consent!==true||typeof b.latitude!=='number'||typeof b.longitude!=='number'||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return send(400,{error:'Localização inválida.'});const rows=await gps({...scope,id:'eq.'+b.id,secret_hash:'eq.'+hash},'PATCH',{latitude:b.latitude,longitude:b.longitude,accuracy:Number.isFinite(b.accuracy)&&b.accuracy>=0?b.accuracy:null,updated_at:new Date().toISOString()});return rows.length?send(200,{success:true}):send(404,{error:'Aparelho revogado.'});}
+ return send(400,{error:'Ação inválida.'});
+ }
  if(b.action==='nfc-list')return send(200,{tags:await tags({...scope,order:'created_at.desc',limit:'100'})});
  if(b.action==='nfc-create'){const name=str(b.name,100);if(!name)return send(400,{error:'Informe o nome do objeto.'});const extra={};if(b.category!==undefined){if(!['object','child','pet','senior','device'].includes(b.category))return send(400,{error:'Categoria inválida.'});extra.category=b.category;extra.photo=typeof b.photo==='string'&&b.photo.length<=400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.photo)?b.photo:'';extra.contact=str(b.contact,40); }const rows=await tags({},'POST',{family_id:familyId,name,...extra});return send(200,{tag:rows[0]});}
  if(!uuidOk(b.id))return send(400,{error:'Etiqueta inválida.'});
