@@ -36,11 +36,9 @@ async function request(body:Record<string,unknown>,auth=false){
  const r=await fetch(homefinApiUrl('/api/family-data?mode=virtual-cards'),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({...body,...(auth?{familyId}:{})})});
  const d=await r.json();if(!r.ok)throw Error(d.error||'Falha na comunicação.');return d;
 }
-function downloadContact(p:Profile,slug?:string){
+function downloadContact(p:Profile){
  const esc=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
- const photo=(p.photo||p.logo||'').match(/^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/i);
- const photoLine=photo&&photo[2].length<=700000?('PHOTO;ENCODING=b;TYPE='+photo[1].toUpperCase()+':'+photo[2]).match(/.{1,74}/g)?.join('\r\n '):undefined;
- const text=['BEGIN:VCARD','VERSION:3.0','FN:'+esc(p.name),'N:'+esc(p.name)+';;;;','ORG:'+esc(p.company),'TITLE:'+esc(p.role),'TEL;TYPE=CELL:'+esc(p.phone||p.whatsapp),'EMAIL:'+esc(p.email),'ADR;TYPE=WORK:;;'+esc(p.address)+';;;;',...(slug?['URL:'+publicUrl(slug)]:[]),...(photoLine?[photoLine]:[]),'END:VCARD'].join('\r\n')+'\r\n';
+ const text=['BEGIN:VCARD','VERSION:3.0','FN:'+esc(p.name),'N:'+esc(p.name)+';;;;','ORG:'+esc(p.company),'TITLE:'+esc(p.role),'TEL;TYPE=CELL:'+esc(p.phone||p.whatsapp),'EMAIL:'+esc(p.email),'ADR;TYPE=WORK:;;'+esc(p.address)+';;;;','END:VCARD'].join('\r\n');
  const url=URL.createObjectURL(new Blob([text],{type:'text/vcard;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='contato.vcf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function createSharePreview(p:Profile):Promise<string>{
@@ -121,7 +119,7 @@ function CardView({card,preview=false}:{card:Card;preview?:boolean}){
  {mediaPosition==='middle'&&renderVideo(false)}
  {!isImage&&mediaPosition==='link'&&p.mediaUrl&&/^https:\/\//i.test(p.mediaUrl)&&<a href={p.mediaUrl} target="_blank" rel="noopener noreferrer" className={action+' hf-vcard-secondary'} style={style}>▶ Assistir vídeo</a>}
  {p.whatsapp&&<a className={action+' hf-vcard-primary'} style={{'--motion-color':motionColor} as React.CSSProperties} href={'https://wa.me/'+digits(p.whatsapp).replace('+','')} target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>}
- <button className={action+' w-full hf-vcard-secondary'} style={style} onClick={()=>downloadContact(p,card.slug)}>Salvar meu contato</button>
+ <button className={action+' w-full hf-vcard-secondary'} style={style} onClick={()=>downloadContact(p)}>Salvar meu contato</button>
  {!preview&&/Instagram|FBAN|FBAV/i.test(navigator.userAgent)&&<p className="text-xs opacity-70 text-center">Se o contato não abrir, toque nos três pontos e escolha Abrir no navegador externo.</p>}
  <div className="grid grid-cols-2 gap-2">{p.phone&&<a className={action} style={style} href={'tel:'+digits(p.phone)}>Ligar</a>}{p.email&&<a className={action} style={style} href={'mailto:'+encodeURIComponent(p.email)}>E-mail</a>}{p.address&&<a className={action} style={style} href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.address)} target="_blank" rel="noopener noreferrer">Localização</a>}<button type="button" className={action} style={style} onClick={share}><span aria-hidden="true" style={{display:"inline-flex",verticalAlign:"middle",marginRight:8}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.5 6.6-4M8.7 13.5l6.6 4"/></svg></span>Compartilhar</button></div>
  {p.banner?.position==='before'&&<HorizontalBanner b={p.banner}/>}
