@@ -88,7 +88,7 @@ const MainApp: React.FC = () => {
         <Route path="/nfc-locator" element={<Layout><NfcLocator /></Layout>} />
         <Route path="/connect" element={<Layout><Connect /></Layout>} /><Route path="/convites" element={<Layout><VirtualCards invites /></Layout>} />
         <Route path="/family-protection" element={<Layout><NfcLocator protection /></Layout>} />
-        <Route path="/virtual-cards" element={<Layout><VirtualCards /></Layout>} />
+        <Route path="/pets" element={<Layout><VirtualCards pets /></Layout>} /><Route path="/virtual-cards" element={<Layout><VirtualCards /></Layout>} />
         <Route path="/support" element={<Layout><Support /></Layout>} />
 
         <Route
