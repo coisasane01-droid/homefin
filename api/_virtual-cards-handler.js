@@ -122,12 +122,14 @@ export default async function handler(req,res){
 
  if(b.action==='public'){const slug=str(b.slug,40);if(!slugOk(slug))return send(404,{error:'Cartão indisponível.'});const rows=await db({slug:'eq.'+slug,published:'eq.true',select:'slug,profile',limit:'1'});return rows.length?send(200,{card:{slug:rows[0].slug,profile:profile(rows[0].profile||{})}}):send(404,{error:'Cartão indisponível.'});}
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
- if(['poster-list','poster-save','poster-delete','poster-get'].includes(b.action)){
+ if(['poster-list','poster-save','poster-delete','poster-get','poster-duplicate','poster-rename'].includes(b.action)){
  const q={family_id:'eq.'+familyId};
  const call=async(params,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_saved_posters?'+new URLSearchParams(params),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('poster storage');return response.status===204?[]:await response.json();};
  if(b.action==='poster-list')return send(200,{posters:await call({...q,select:'id,name,poster_type,width_cm,height_cm,updated_at',order:'updated_at.desc',limit:'100'})});
  if(b.action==='poster-save'){const name=str(b.name,120),type=b.poster_type,w=Number(b.width_cm),h=Number(b.height_cm),img=b.image_data;if(!name||!['pix','wifi','google','instagram','virtual_card'].includes(type)||!Number.isFinite(w)||!Number.isFinite(h)||w<1||h<1||w>100||h>100||typeof img!=='string'||img.length>3500000||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(img))return send(400,{error:'Placa inválida ou imagem muito grande.'});const rows=await call({select:'id'},'POST',{family_id:familyId,name,poster_type:type,width_cm:w,height_cm:h,image_data:img});return send(200,{id:rows[0].id});}
  if(!uuidOk(b.id))return send(400,{error:'Placa inválida.'});
+ if(b.action==='poster-rename'){const name=str(b.name,120);if(!name)return send(400,{error:'Informe o nome.'});const rows=await call({...q,id:'eq.'+b.id},'PATCH',{name,updated_at:new Date().toISOString()});return rows.length?send(200,{success:true}):send(404,{error:'Placa não encontrada.'});}
+ if(b.action==='poster-duplicate'){const [p]=await call({...q,id:'eq.'+b.id,limit:'1'});if(!p)return send(404,{error:'Placa não encontrada.'});const rows=await call({select:'id'},'POST',{family_id:familyId,name:(p.name+' (cópia)').slice(0,120),poster_type:p.poster_type,width_cm:p.width_cm,height_cm:p.height_cm,image_data:p.image_data,settings:p.settings});return send(200,{id:rows[0].id});}
  if(b.action==='poster-delete'){await call({...q,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
  const rows=await call({...q,id:'eq.'+b.id,limit:'1'});return rows.length?send(200,{poster:rows[0]}):send(404,{error:'Placa não encontrada.'});
  }
