@@ -86,7 +86,7 @@ const MainApp: React.FC = () => {
         <Route path="/admin/panel" element={<AdminPanelGuard />} />
         <Route element={<FamilySessionGuard />}>
         <Route path="/nfc-locator" element={<Layout><NfcLocator /></Layout>} />
-        <Route path="/connect" element={<Layout><Connect /></Layout>} />
+        <Route path="/connect" element={<Layout><Connect /></Layout>} /><Route path="/convites" element={<Layout><VirtualCards invites /></Layout>} />
         <Route path="/family-protection" element={<Layout><NfcLocator protection /></Layout>} />
         <Route path="/virtual-cards" element={<Layout><VirtualCards /></Layout>} />
         <Route path="/support" element={<Layout><Support /></Layout>} />
