@@ -2,7 +2,18 @@
   "rewrites": [
     {
       "source": "/nfc/:token",
+      "has": [
+        {
+          "type": "query",
+          "key": "view",
+          "value": "1"
+        }
+      ],
       "destination": "/index.html"
+    },
+    {
+      "source": "/nfc/:token",
+      "destination": "/api/family-data?mode=virtual-cards&cardView=nfc&token=:token"
     },
     {
       "source": "/c/:slug",
