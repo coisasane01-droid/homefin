@@ -106,8 +106,24 @@ export default async function handler(req,res){
  }
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
  const scope={family_id:'eq.'+familyId};
- if(['nfc-sos-send','nfc-sos-list','nfc-sos-resolve'].includes(b.action)){
+ if(['nfc-sos-send','nfc-sos-list','nfc-sos-resolve','nfc-sos-receipts','nfc-sos-ack'].includes(b.action)){
  const sos=async(q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_sos_events?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('SOS storage');return await response.json();};
+ if(['nfc-sos-receipts','nfc-sos-ack'].includes(b.action)){
+ if(!uuidOk(b.sosId))return send(400,{error:'Alerta inválido.'});
+ const [event]=await sos({...scope,id:'eq.'+b.sosId,limit:'1'});if(!event)return send(404,{error:'Alerta indisponível.'});
+ const receiptScope={...scope,sos_id:'eq.'+event.id};
+ const receipts=async(q,method='GET',body,prefer='return=representation')=>{const response=await fetch(url+'/rest/v1/homefin_sos_receipts?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:prefer},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('SOS receipts storage');return response.status===204?[]:await response.json();};
+ if(b.action==='nfc-sos-receipts')return send(200,{receipts:await receipts({...receiptScope,select:'device_id,device_name,received_at,viewed_at,helping_at',order:'received_at.asc',limit:'100'})});
+ if(!uuidOk(b.deviceId)||!uuidOk(b.deviceSecret)||!['received','viewed','helping'].includes(b.status))return send(400,{error:'Confirmação inválida.'});
+ const hash=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(b.deviceSecret))),x=>x.toString(16).padStart(2,'0')).join('');
+ const response=await fetch(url+'/rest/v1/homefin_family_gps?'+new URLSearchParams({...scope,id:'eq.'+b.deviceId,secret_hash:'eq.'+hash,select:'id,name',limit:'1'}),{headers:{apikey:key,Authorization:'Bearer '+key}});
+ if(!response.ok)return send(503,{error:'Validação indisponível.'});const [device]=await response.json();if(!device)return send(403,{error:'Aparelho não cadastrado.'});
+ const now=new Date().toISOString();const q={...receiptScope,device_id:'eq.'+device.id};
+ await receipts({on_conflict:'sos_id,device_id'},'POST',{family_id:familyId,sos_id:event.id,device_id:device.id,device_name:device.name},'resolution=ignore-duplicates,return=minimal');
+ if(b.status==='viewed'||b.status==='helping')await receipts({...q,viewed_at:'is.null'},'PATCH',{viewed_at:now});
+ if(b.status==='helping')await receipts({...q,helping_at:'is.null'},'PATCH',{helping_at:now});
+ return send(200,{success:true});
+ }
  if(b.action==='nfc-sos-list')return send(200,{events:await sos({...scope,order:'created_at.desc',limit:'100'})});
  if(b.action==='nfc-sos-resolve'){if(!uuidOk(b.id))return send(400,{error:'Alerta inválido.'});await sos({...scope,id:'eq.'+b.id,resolved_at:'is.null'},'PATCH',{resolved_at:new Date().toISOString()});return send(200,{success:true});}
  const name=str(b.name,100);if(!name||b.confirmed!==true)return send(400,{error:'Confirme o pedido de ajuda.'});
