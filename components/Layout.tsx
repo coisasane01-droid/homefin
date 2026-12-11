@@ -21,6 +21,7 @@ import { saasDb } from '../services/saasDb';
 import { clearFamilySession, familyAuthRequest, getFamilySessionToken } from '../services/familyAuth';
 import { showNotification } from '../services/utils/notifications';
 import QuickMenu from './QuickMenu';
+import GlobalSos from './GlobalSos';
 import { DEFAULT_QUICK_MENU, normalizeQuickMenu } from './quickMenuConfig';
 import { SIDEBAR_MENU_ITEMS } from './navigationConfig';
 import PageAdvertisement from './PageAdvertisement';
@@ -745,6 +746,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           </section>
         </div>
       )}
+      <GlobalSos />
       {!dailyMessageOpen && <FamilySetupPrompts />}
       <QuickMenu
         enabled={quickMenu.enabled}
