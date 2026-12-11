@@ -28,6 +28,8 @@ jobs:
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           "$MANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0"
+      - name: Synchronize dependency lock for test build
+        run: npm install --package-lock-only --no-audit --no-fund
       - run: npm ci
       - run: npm run build
         env:
