@@ -86,10 +86,10 @@ export default async function handler(req,res){
  const active={ended_at:'is.null',expires_at:'gt.'+now};
  if(b.action==='protection-public'){
  if(!uuidOk(b.token))return send(404,{error:'Link indisponível.'});
- const [row]=await links({token:'eq.'+b.token,...active,limit:'1',select:'kind,name,destination,sos_id,family_id,latitude,longitude,accuracy,speed,updated_at,created_at,expires_at,arrived'});
+ const [row]=await links({token:'eq.'+b.token,...active,limit:'1',select:'id,kind,name,destination,sos_id,family_id,latitude,longitude,accuracy,speed,updated_at,created_at,expires_at,arrived,distance_m,arrived_at,battery_percent'});
  if(!row)return send(404,{error:'Compartilhamento encerrado ou expirado.'});
  if(row.kind==='sos'){const [event]=await store('homefin_sos_events',{id:'eq.'+row.sos_id,family_id:'eq.'+row.family_id,select:'resolved_at',limit:'1'});if(!event||event.resolved_at)return send(404,{error:'Emergência encerrada.'});}
- const {family_id,sos_id,...safe}=row;return send(200,safe);
+ const {family_id,sos_id,id,...safe}=row;const points=row.kind==='trip'?await store('homefin_protection_points',{link_id:'eq.'+id,select:'latitude,longitude,created_at',order:'created_at.desc',limit:'300'}):[];return send(200,{...safe,points:points.reverse()});
  }
  const familyId=str(b.familyId,100);if(!(await validateFamilySession(req,familyId)).valid)return send(401,{error:'Sessão inválida.'});
  const scope={family_id:'eq.'+familyId};
@@ -107,8 +107,8 @@ export default async function handler(req,res){
  }
  if(!uuidOk(b.id))return send(400,{error:'Link inválido.'});
  if(b.action==='protection-end'){await links({...scope,id:'eq.'+b.id,...active},'PATCH',{ended_at:now});return send(200,{success:true});}
- if(b.action==='protection-arrive'){await links({...scope,id:'eq.'+b.id,...active,kind:'eq.trip'},'PATCH',{arrived:true});return send(200,{success:true});}
- if(b.action==='protection-update'){if(b.consent!==true||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return send(400,{error:'Localização inválida.'});const rows=await links({...scope,id:'eq.'+b.id,...active,kind:'eq.trip',arrived:'eq.false'},'PATCH',{latitude:b.latitude,longitude:b.longitude,accuracy:Number.isFinite(b.accuracy)&&b.accuracy>=0?b.accuracy:null,speed:Number.isFinite(b.speed)&&b.speed>=0?b.speed:null,updated_at:now});return rows.length?send(200,{success:true}):send(404,{error:'Compartilhamento encerrado.'});}
+ if(b.action==='protection-arrive'){await links({...scope,id:'eq.'+b.id,...active,kind:'eq.trip'},'PATCH',{arrived:true,arrived_at:now});return send(200,{success:true});}
+ if(b.action==='protection-update'){if(b.consent!==true||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return send(400,{error:'Localização inválida.'});const filter={...scope,id:'eq.'+b.id,...active,kind:'eq.trip',arrived:'eq.false'};const [prior]=await links({...filter,limit:'1'});if(!prior)return send(404,{error:'Compartilhamento encerrado.'});if(prior.updated_at&&Date.now()-Date.parse(prior.updated_at)<4000)return send(200,{success:true});const rad=x=>x*Math.PI/180;let delta=0;if(Number.isFinite(prior.latitude)&&Number.isFinite(prior.longitude)){const a=Math.sin(rad(b.latitude-prior.latitude)/2)**2+Math.cos(rad(prior.latitude))*Math.cos(rad(b.latitude))*Math.sin(rad(b.longitude-prior.longitude)/2)**2;delta=6371000*2*Math.asin(Math.sqrt(Math.min(1,a)));}const accurate=Number.isFinite(b.accuracy)&&b.accuracy<=100&&b.accuracy>=0;const elapsed=prior.updated_at?Math.max(1,(Date.now()-Date.parse(prior.updated_at))/1000):1;if(!accurate||delta<Math.max(10,b.accuracy||0)||delta/elapsed>80)delta=0;const rows=await links({...filter,updated_at:prior.updated_at?'eq.'+prior.updated_at:'is.null'},'PATCH',{latitude:b.latitude,longitude:b.longitude,accuracy:Number.isFinite(b.accuracy)&&b.accuracy>=0?b.accuracy:null,speed:Number.isFinite(b.speed)&&b.speed>=0?b.speed:null,updated_at:now,distance_m:(prior.distance_m||0)+delta,...(Number.isInteger(b.battery)&&b.battery>=0&&b.battery<=100?{battery_percent:b.battery}:{})});if(rows.length&&accurate)await store('homefin_protection_points',{},'POST',{link_id:b.id,latitude:b.latitude,longitude:b.longitude});return rows.length?send(200,{success:true}):send(404,{error:'Compartilhamento encerrado.'});}
  return send(400,{error:'Operação inválida.'});
  }
 
