@@ -136,6 +136,17 @@ export default async function handler(req,res){
  if(b.id&&!uuidOk(b.id))return send(400,{error:'Registro inválido.'});
  const rows=b.id?await call({...scope,id:'eq.'+b.id},'PATCH',record):await call({},'POST',{...record,family_id:familyId,pet_id:petId});return rows.length?send(200,{record:rows[0]}):send(404,{error:'Registro não encontrado.'});
  }
+ if(['invite-guests','invite-guest-save','invite-guest-delete'].includes(b.action)){
+ const inviteId=str(b.inviteId,36);if(!uuidOk(inviteId))return send(400,{error:'Convite inválido.'});
+ const [card]=await db({family_id:'eq.'+familyId,id:'eq.'+inviteId,select:'id,profile',limit:'1'});if(!card?.profile?.invitation)return send(404,{error:'Convite não encontrado.'});
+ const scope={family_id:'eq.'+familyId,invite_id:'eq.'+inviteId};
+ const call=async(q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_invite_guests?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('guest storage');return response.status===204?[]:await response.json();};
+ if(b.action==='invite-guests')return send(200,{guests:await call({...scope,order:'created_at.desc',limit:'500'})});
+ if(b.id&&!uuidOk(b.id))return send(400,{error:'Convidado inválido.'});
+ if(b.action==='invite-guest-delete'){if(!b.id)return send(400,{error:'Convidado inválido.'});await call({...scope,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
+ const name=str(b.name,120),status=b.status,party=Number(b.party_size),phone=str(b.phone,40);if(!name||!['pending','confirmed','declined'].includes(status)||!Number.isInteger(party)||party<1||party>50)return send(400,{error:'Confira os dados do convidado.'});
+ const record={name,status,party_size:party,phone};const rows=b.id?await call({...scope,id:'eq.'+b.id},'PATCH',record):await call({},'POST',{...record,family_id:familyId,invite_id:inviteId});return rows.length?send(200,{guest:rows[0]}):send(404,{error:'Convidado não encontrado.'});
+ }
  if(['poster-list','poster-save','poster-delete','poster-get','poster-duplicate','poster-rename'].includes(b.action)){
  const q={family_id:'eq.'+familyId};
  const call=async(params,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_saved_posters?'+new URLSearchParams(params),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('poster storage');return response.status===204?[]:await response.json();};
