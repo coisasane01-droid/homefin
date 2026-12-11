@@ -142,6 +142,13 @@ export default async function handler(req,res){
  if(b.id&&!uuidOk(b.id))return send(400,{error:'Registro inválido.'});
  const rows=b.id?await call({...scope,id:'eq.'+b.id},'PATCH',record):await call({},'POST',{...record,family_id:familyId,pet_id:petId});return rows.length?send(200,{record:rows[0]}):send(404,{error:'Registro não encontrado.'});
  }
+ if(b.action==='invite-ai-image'){
+ const apiKey=process.env.GEMINI_API_KEY;if(!apiKey)return send(503,{error:'IA não configurada no servidor.'});
+ const kind=str(b.kind,80),style=str(b.style,100),theme=str(b.theme,300);if(!kind)return send(400,{error:'Escolha o tipo de evento.'});
+ const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({contents:[{parts:[{text:'Create a premium vertical invitation background artwork, professional editorial graphic design, no text, no letters, no QR codes, generous negative space. Event type and visual preferences: '+JSON.stringify({kind,style,theme})}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
+ if(!response.ok)return send(502,{error:'Geração de imagens indisponível. Confira a disponibilidade do modelo e a cota Gemini.'});
+ const result=await response.json();const art=result.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data)?.inlineData;if(!art||!['image/png','image/jpeg','image/webp'].includes(art.mimeType)||art.data.length>4000000)return send(422,{error:'A IA não retornou uma imagem válida.'});return send(200,{image:'data:'+art.mimeType+';base64,'+art.data});
+ }
  if(b.action==='invite-ai-text'){
  const apiKey=process.env.GEMINI_API_KEY;if(!apiKey)return send(503,{error:'IA não configurada no servidor.'});
  const details={name:str(b.name,120),kind:str(b.kind,80),date:str(b.date,10),time:str(b.time,5),venue:str(b.venue,300),style:str(b.style,80)};
