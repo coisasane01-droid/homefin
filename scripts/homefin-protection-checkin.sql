@@ -1,0 +1,1 @@
+ALTER TABLE public.homefin_protection_links ADD COLUMN IF NOT EXISTS checkin_at timestamptz, ADD COLUMN IF NOT EXISTS checkin_due_at timestamptz, ADD COLUMN IF NOT EXISTS checkin_minutes integer CHECK(checkin_minutes IN (15,30,60));
