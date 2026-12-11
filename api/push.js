@@ -4,6 +4,8 @@ import pushSubscribeHandler from '../server/api-handlers/push-subscribe.js';
 import pushBroadcastHandler from '../server/api-handlers/push-broadcast.js';
 import pushDueBillsHandler from '../server/api-handlers/push-due-bills.js';
 
+import protectionHandler from '../server/api-handlers/push-protection.js';
+
 export const config = {
   api: { bodyParser: false },
 };
@@ -59,6 +61,7 @@ export default async function handler(req, res) {
     subscribe: pushSubscribeHandler,
     broadcast: pushBroadcastHandler,
     'due-bills': pushDueBillsHandler,
+    protection: protectionHandler,
   }[mode];
 
   if (!selected) {
