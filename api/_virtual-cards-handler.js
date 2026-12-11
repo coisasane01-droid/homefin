@@ -79,6 +79,39 @@ export default async function handler(req,res){
    return res.status(200).send(html);
  }
  const b=req.body||{};
+ if(typeof b.action==='string'&&b.action.startsWith('protection-')){
+ const store=async(table,q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/'+table+'?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('Protection storage');return response.status===204?[]:await response.json();};
+ const links=(q,m,v)=>store('homefin_protection_links',q,m,v),contacts=(q,m,v)=>store('homefin_protection_contacts',q,m,v);
+ const now=new Date().toISOString();
+ const active={ended_at:'is.null',expires_at:'gt.'+now};
+ if(b.action==='protection-public'){
+ if(!uuidOk(b.token))return send(404,{error:'Link indisponível.'});
+ const [row]=await links({token:'eq.'+b.token,...active,limit:'1',select:'kind,name,destination,sos_id,family_id,latitude,longitude,accuracy,speed,updated_at,created_at,expires_at,arrived'});
+ if(!row)return send(404,{error:'Compartilhamento encerrado ou expirado.'});
+ if(row.kind==='sos'){const [event]=await store('homefin_sos_events',{id:'eq.'+row.sos_id,family_id:'eq.'+row.family_id,select:'resolved_at',limit:'1'});if(!event||event.resolved_at)return send(404,{error:'Emergência encerrada.'});}
+ const {family_id,sos_id,...safe}=row;return send(200,safe);
+ }
+ const familyId=str(b.familyId,100);if(!(await validateFamilySession(req,familyId)).valid)return send(401,{error:'Sessão inválida.'});
+ const scope={family_id:'eq.'+familyId};
+ if(b.action==='protection-contacts')return send(200,{contacts:await contacts({...scope,select:'id,name,phone',limit:'50'})});
+ if(b.action==='protection-contact-add'){const name=str(b.name,100),phone=str(b.phone,20).replace(/\D/g,'');if(!name||! /^[1-9][0-9]{9,14}$/.test(phone))return send(400,{error:'Informe nome e telefone internacional.'});return send(200,{contact:(await contacts({},'POST',{family_id:familyId,name,phone}))[0]});}
+ if(b.action==='protection-contact-delete'&&uuidOk(b.id)){await contacts({...scope,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
+ if(b.action==='protection-list')return send(200,{links:await links({...scope,select:'id,token,kind,name,destination,created_at,expires_at,ended_at,arrived,updated_at',order:'created_at.desc',limit:'50'})});
+ if(b.action==='protection-create'){
+ if(b.consent!==true||!['trip','sos'].includes(b.kind))return send(400,{error:'Autorização necessária.'});
+ let name=str(b.name,100),position={},sosId=null;
+ if(b.kind==='sos'){if(!uuidOk(b.sosId))return send(400,{error:'SOS inválido.'});const [e]=await store('homefin_sos_events',{...scope,id:'eq.'+b.sosId,resolved_at:'is.null',limit:'1'});if(!e)return send(404,{error:'SOS indisponível.'});name=e.sender_name;sosId=e.id;position={latitude:e.latitude,longitude:e.longitude,updated_at:e.location_at||e.created_at};}
+ if(!name)return send(400,{error:'Informe seu nome.'});
+ const minutes=[30,60,240,480].includes(b.minutes)?b.minutes:60;
+ const [row]=await links({},'POST',{family_id:familyId,kind:b.kind,name,destination:str(b.destination,200),sos_id:sosId,expires_at:new Date(Date.now()+minutes*60000).toISOString(),...position});return send(200,{link:row});
+ }
+ if(!uuidOk(b.id))return send(400,{error:'Link inválido.'});
+ if(b.action==='protection-end'){await links({...scope,id:'eq.'+b.id,...active},'PATCH',{ended_at:now});return send(200,{success:true});}
+ if(b.action==='protection-arrive'){await links({...scope,id:'eq.'+b.id,...active,kind:'eq.trip'},'PATCH',{arrived:true});return send(200,{success:true});}
+ if(b.action==='protection-update'){if(b.consent!==true||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return send(400,{error:'Localização inválida.'});const rows=await links({...scope,id:'eq.'+b.id,...active,kind:'eq.trip',arrived:'eq.false'},'PATCH',{latitude:b.latitude,longitude:b.longitude,accuracy:Number.isFinite(b.accuracy)&&b.accuracy>=0?b.accuracy:null,speed:Number.isFinite(b.speed)&&b.speed>=0?b.speed:null,updated_at:now});return rows.length?send(200,{success:true}):send(404,{error:'Compartilhamento encerrado.'});}
+ return send(400,{error:'Operação inválida.'});
+ }
+
  if(b.action==='invite-rsvp'){
  if(!uuidOk(b.token)||!slugOk(b.slug)||!['confirmed','declined'].includes(b.status))return send(400,{error:'Resposta inválida.'});
  const [card]=await db({slug:'eq.'+b.slug,published:'eq.true',select:'id,family_id,profile',limit:'1'});if(!card?.profile?.invitation)return send(404,{error:'Convite indisponível.'});
