@@ -106,6 +106,17 @@ export default async function handler(req,res){
  }
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
  const scope={family_id:'eq.'+familyId};
+ if(['nfc-sos-send','nfc-sos-list','nfc-sos-resolve'].includes(b.action)){
+ const sos=async(q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_sos_events?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('SOS storage');return await response.json();};
+ if(b.action==='nfc-sos-list')return send(200,{events:await sos({...scope,order:'created_at.desc',limit:'100'})});
+ if(b.action==='nfc-sos-resolve'){if(!uuidOk(b.id))return send(400,{error:'Alerta inválido.'});await sos({...scope,id:'eq.'+b.id,resolved_at:'is.null'},'PATCH',{resolved_at:new Date().toISOString()});return send(200,{success:true});}
+ const name=str(b.name,100);if(!name||b.confirmed!==true)return send(400,{error:'Confirme o pedido de ajuda.'});
+ const recent=await sos({...scope,created_at:'gte.'+new Date(Date.now()-15000).toISOString(),sender_name:'eq.'+name,limit:'1'});if(recent.length)return send(429,{error:'Pedido recente já registrado. Aguarde alguns segundos.'});
+ const valid=b.locationConsent===true&&typeof b.latitude==='number'&&typeof b.longitude==='number'&&Number.isFinite(b.latitude)&&Number.isFinite(b.longitude)&&Math.abs(b.latitude)<=90&&Math.abs(b.longitude)<=180;
+ const rows=await sos({},'POST',{family_id:familyId,sender_name:name,latitude:valid?b.latitude:null,longitude:valid?b.longitude:null});
+ let accepted=0;try{const publicKey=process.env.VAPID_PUBLIC_KEY,privateKey=process.env.VAPID_PRIVATE_KEY;if(publicKey&&privateKey){const push=(await import('web-push')).default;const response=await fetch(url+'/rest/v1/homefin_push_subscriptions?'+new URLSearchParams({...scope,user_type:'eq.family',select:'subscription',limit:'100'}),{headers:{apikey:key,Authorization:'Bearer '+key}});if(response.ok){const results=await Promise.allSettled((await response.json()).map(item=>push.sendNotification(typeof item.subscription==='string'?JSON.parse(item.subscription):item.subscription,JSON.stringify({title:'HomeFin · SOS',body:'Pedido de ajuda familiar. Abra o aplicativo para consultar.',url:'/#/family-protection',tag:'homefin-sos-'+rows[0].id}),{TTL:300,timeout:5000,vapidDetails:{subject:'https://homefinapp.vercel.app',publicKey,privateKey}})));accepted=results.filter(x=>x.status==='fulfilled').length;}}}catch(e){console.error('SOS push failed');}
+ return send(200,{event:rows[0],pushAccepted:accepted});
+ }
  if(b.action.startsWith('nfc-gps-')){
  const gps=async(q,method='GET',body)=>{const r=await fetch(url+'/rest/v1/homefin_family_gps?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('GPS database');return r.status===204?[]:await r.json();};
  const history=async(q,method='GET',body)=>{const r=await fetch(url+'/rest/v1/homefin_gps_history?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('GPS history database');return method==='GET'?await r.json():[];};
