@@ -79,6 +79,12 @@ export default async function handler(req,res){
    return res.status(200).send(html);
  }
  const b=req.body||{};
+ if(b.action==='invite-rsvp'){
+ if(!uuidOk(b.token)||!slugOk(b.slug)||!['confirmed','declined'].includes(b.status))return send(400,{error:'Resposta inválida.'});
+ const [card]=await db({slug:'eq.'+b.slug,published:'eq.true',select:'id,family_id,profile',limit:'1'});if(!card?.profile?.invitation)return send(404,{error:'Convite indisponível.'});
+ const q=new URLSearchParams({id:'eq.'+b.token,invite_id:'eq.'+card.id,family_id:'eq.'+card.family_id,select:'status'});
+ const response=await fetch(url+'/rest/v1/homefin_invite_guests?'+q,{method:'PATCH',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({status:b.status})});if(!response.ok)return send(503,{error:'Não foi possível registrar a resposta.'});const rows=await response.json();return rows.length?send(200,{success:true}):send(404,{error:'Link individual inválido.'});
+ }
  if(typeof b.action==='string'&&b.action.startsWith('nfc-')){
  const tags=async(q,method='GET',body)=>{const r=await fetch(url+'/rest/v1/homefin_nfc_tags?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('NFC database');return r.status===204?[]:await r.json();};
  if(['nfc-public','nfc-report'].includes(b.action)){
