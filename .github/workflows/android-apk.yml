@@ -43,3 +43,5 @@ jobs:
           name: HomeFin-Android-SOS-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+# Build revision: native trip location integration
