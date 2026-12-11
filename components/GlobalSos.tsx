@@ -8,6 +8,7 @@ export default function GlobalSos(){
  const key='homefin_sos_float_'+family;
  const [enabled,setEnabled]=useState(()=>localStorage.getItem(key)!=='off'),[open,setOpen]=useState(false),[name,setName]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState(''),[events,setEvents]=useState<Event[]>([]),[muted,setMuted]=useState(false);
  const audio=useRef<AudioContext|null>(null);
+ useEffect(()=>{const sync=()=>setEnabled(localStorage.getItem(key)!=='off');window.addEventListener('homefin-sos-settings',sync);return()=>window.removeEventListener('homefin-sos-settings',sync);},[key]);
  useEffect(()=>{const check=()=>{if(new URLSearchParams(window.location.hash.split('?')[1]||'').get('sos')==='1'||new URLSearchParams(window.location.search).get('sos')==='1'){setOpen(true);}};check();window.addEventListener('hashchange',check);return()=>window.removeEventListener('hashchange',check);},[]);
 
  const api=async(action:string,data:Record<string,unknown>={})=>{const token=await getFamilySessionToken(family);const r=await fetch(homefinApiUrl('/api/family-data?mode=virtual-cards'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'nfc-sos-'+action,familyId:family,...data})});const result=await r.json();if(!r.ok)throw Error(result.error||'SOS indisponível');return result;};
