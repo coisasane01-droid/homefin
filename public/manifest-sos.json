@@ -1,0 +1,18 @@
+{
+  "id": "/sos/",
+  "name": "HomeFin SOS",
+  "short_name": "SOS",
+  "start_url": "/sos/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#991b1b",
+  "theme_color": "#991b1b",
+  "icons": [
+    {
+      "src": "/sos-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
