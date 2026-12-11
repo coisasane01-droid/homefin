@@ -57,6 +57,21 @@ const SuperAdmin: React.FC = () => {
   const [draftDisabledPages, setDraftDisabledPages] = useState<string[]>([]);
   const [savingPageAccess, setSavingPageAccess] = useState(false);
 
+  const [tripAllowed,setTripAllowed]=useState<boolean|null>(null);
+  const [tripBusy,setTripBusy]=useState(false);
+  const [tripError,setTripError]=useState('');
+  const tripSettings=async(familyId:string,tripsEnabled?:boolean)=>{
+    const token=sessionStorage.getItem('homefin_admin_session_token');
+    const response=await fetch(homefinApiUrl('/api/family-data?mode=virtual-cards'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'protection-admin-settings',familyId,...(typeof tripsEnabled==='boolean'?{tripsEnabled}:{})})});
+    const result=await response.json();
+    if(!response.ok||typeof result.tripsEnabled!=='boolean')throw new Error(result.error||'Não foi possível consultar a proteção.');
+    return result.tripsEnabled as boolean;
+  };
+  useEffect(()=>{
+    let active=true;setTripAllowed(null);setTripError('');
+    if(pageAccessFamilyId)void tripSettings(pageAccessFamilyId).then(v=>{if(active)setTripAllowed(v);}).catch(e=>{if(active)setTripError(e.message);});
+    return()=>{active=false;};
+  },[pageAccessFamilyId]);
   // Support State
   const [supportMessages, setSupportMessages] = useState<SupportMessage[]>([]);
   const [supportSearch, setSupportSearch] = useState('');
@@ -1173,6 +1188,12 @@ const SuperAdmin: React.FC = () => {
                     </label>
                   );
                 })}
+              </div>
+              <div className="mt-5 rounded-xl border p-4 text-gray-800 space-y-2">
+                <h4 className="font-bold flex items-center gap-2"><ShieldCheck size={18}/> Proteção Inteligente</h4>
+                <p className="text-xs text-gray-600">Controle de novas viagens. SOS e viagens já iniciadas permanecem disponíveis. Esta configuração é salva separadamente.</p>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={tripAllowed===true} disabled={tripAllowed===null||tripBusy} onChange={async e=>{const id=pageAccessFamilyId;const next=e.target.checked;if(!id)return;setTripBusy(true);setTripError('');try{setTripAllowed(await tripSettings(id,next));showNotification('Permissão de viagens salva.','success');}catch(error){setTripError((error as Error).message);}finally{setTripBusy(false);}}}/> Permitir novas viagens</label>
+                <p role="status" className="text-xs">{tripError|| (tripBusy?'Salvando...':tripAllowed===null?'Consultando...':tripAllowed?'Liberado':'Bloqueado')}</p>
               </div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                 <button
