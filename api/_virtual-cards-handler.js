@@ -140,6 +140,15 @@ export default async function handler(req,res){
  }
  const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
  const scope={family_id:'eq.'+familyId};
+ if(['nfc-sos-device-list','nfc-sos-device-create','nfc-sos-device-delete'].includes(b.action)){
+ const devices=async(q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_sos_devices?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('SOS device storage');return response.status===204?[]:await response.json();};
+ if(b.action==='nfc-sos-device-list')return send(200,{devices:await devices({...scope,select:'id,name,created_at',limit:'100'})});
+ if(b.action==='nfc-sos-device-delete'){if(!uuidOk(b.id))return send(400,{error:'Aparelho inválido.'});await devices({...scope,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
+ const name=str(b.name,100);if(!name||b.consent!==true)return send(400,{error:'Confirme o cadastro deste aparelho.'});
+ if((await devices({...scope,select:'id',limit:'100'})).length>=100)return send(400,{error:'Limite de aparelhos atingido.'});
+ const secret=globalThis.crypto.randomUUID();const hash=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret))),x=>x.toString(16).padStart(2,'0')).join('');
+ const [device]=await devices({},'POST',{family_id:familyId,name,secret_hash:hash});return send(200,{id:device.id,secret});
+ }
  if(['nfc-sos-send','nfc-sos-list','nfc-sos-resolve','nfc-sos-receipts','nfc-sos-ack'].includes(b.action)){
  const sos=async(q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_sos_events?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('SOS storage');return await response.json();};
  if(['nfc-sos-receipts','nfc-sos-ack'].includes(b.action)){
@@ -151,7 +160,7 @@ export default async function handler(req,res){
  if(!uuidOk(b.deviceId)||!uuidOk(b.deviceSecret)||!['received','viewed','helping'].includes(b.status))return send(400,{error:'Confirmação inválida.'});
  const hash=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(b.deviceSecret))),x=>x.toString(16).padStart(2,'0')).join('');
  const response=await fetch(url+'/rest/v1/homefin_family_gps?'+new URLSearchParams({...scope,id:'eq.'+b.deviceId,secret_hash:'eq.'+hash,select:'id,name',limit:'1'}),{headers:{apikey:key,Authorization:'Bearer '+key}});
- if(!response.ok)return send(503,{error:'Validação indisponível.'});const [device]=await response.json();if(!device)return send(403,{error:'Aparelho não cadastrado.'});
+ if(!response.ok)return send(503,{error:'Validação indisponível.'});let [device]=await response.json();if(!device){const independent=await fetch(url+'/rest/v1/homefin_sos_devices?'+new URLSearchParams({...scope,id:'eq.'+b.deviceId,secret_hash:'eq.'+hash,select:'id,name',limit:'1'}),{headers:{apikey:key,Authorization:'Bearer '+key}});if(!independent.ok)return send(503,{error:'Validação indisponível.'});[device]=await independent.json();}if(!device)return send(403,{error:'Aparelho não cadastrado.'});
  const now=new Date().toISOString();const q={...receiptScope,device_id:'eq.'+device.id};
  await receipts({on_conflict:'sos_id,device_id'},'POST',{family_id:familyId,sos_id:event.id,device_id:device.id,device_name:device.name},'resolution=ignore-duplicates,return=minimal');
  if(b.status==='viewed'||b.status==='helping')await receipts({...q,viewed_at:'is.null'},'PATCH',{viewed_at:now});
