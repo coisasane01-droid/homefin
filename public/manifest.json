@@ -18,5 +18,20 @@
     }
   ],
   "id": "/",
-  "scope": "/"
+  "scope": "/",
+  "shortcuts": [
+    {
+      "name": "SOS HomeFin",
+      "short_name": "SOS",
+      "description": "Abrir pedido de ajuda familiar",
+      "url": "/#/family-protection?sos=1",
+      "icons": [
+        {
+          "src": "/sos-icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
 }
