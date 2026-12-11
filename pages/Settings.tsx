@@ -1,3 +1,4 @@
+import SosSettings from '../components/SosSettings';
 import { showNotification } from '../services/utils/notifications';
 import { subscribeToPush, unsubscribeFromPush } from '../services/pushNotifications';
 import React, { useRef, useState, useEffect } from 'react';
@@ -591,6 +592,7 @@ const Settings: React.FC = () => {
       </h2>
 
       <div className="space-y-6">
+        <SosSettings />
         {/* Appearance Section */}
         <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm space-y-6">
             <h3 className="font-bold text-lg dark:text-white flex items-center gap-2">
