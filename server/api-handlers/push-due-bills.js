@@ -308,6 +308,27 @@ export default async function handler(req, res) {
         if (successful > 0) sentNotices++;
         else failedNotices++;
       }
+      // Pet Premium: avisos diários, separados por família e registro.
+      try {
+        const petQuery = new URLSearchParams({family_id:'eq.'+familyId,next_date:'in.('+today+','+tomorrow+')',select:'id,pet_id,title,category,next_date',category:'in.(vaccine,medicine,food,exam)'});
+        const care = await dbRequest('homefin_pet_care?'+petQuery) || [];
+        for (const item of care) {
+          const kind = item.next_date === today ? 'pet_today' : 'pet_tomorrow';
+          const claim = await dbRequest('rpc/homefin_claim_pet_notice',{method:'POST',body:JSON.stringify({p_family_id:familyId,p_record_id:item.id,p_due_date:item.next_date,p_notice_type:kind})});
+          if (claim !== true) continue;
+          checked++;
+          const labels={vaccine:'Vacinação',medicine:'Medicamento',food:'Alimentação',exam:'Exame / consulta'};
+          const payload=JSON.stringify({title:'🐾 HomeFin Pet — '+(kind==='pet_today'?'Hoje':'Amanhã'),body:(labels[item.category]||'Cuidado')+': '+String(item.title).slice(0,120),icon:'/pwa-192x192.png',badge:'/pwa-192x192.png',url:'https://homefinapp.vercel.app/#/pets'});
+          const outcomes=await Promise.allSettled(subscriptions.map(async sub=>{
+            if(!isSupportedPushEndpoint(sub.endpoint))return false;
+            try{await webpush.sendNotification(sub.subscription,payload);return true;}catch(e){if([404,410].includes(Number(e.statusCode)))await removeExpired(sub.endpoint,familyId).catch(()=>{});return false;}
+          }));
+          const sent=outcomes.some(x=>x.status==='fulfilled'&&x.value===true);
+          const q=new URLSearchParams({family_id:'eq.'+familyId,record_id:'eq.'+item.id,due_date:'eq.'+item.next_date,notice_type:'eq.'+kind});
+          await dbRequest('homefin_pet_notices?'+q,sent?{method:'PATCH',body:JSON.stringify({sent_at:new Date().toISOString()}),headers:{Prefer:'return=minimal'}}:{method:'DELETE',headers:{Prefer:'return=minimal'}});
+          if(sent)sentNotices++;else failedNotices++;
+        }
+      } catch(error) { console.error('Falha nos lembretes Pet:',error.message); failedNotices++; }
       // Lembretes da Lista de Compras: enviar no dia escolhido para comprar.
       const shoppingItems = Array.isArray(data.shoppingList) ? data.shoppingList : [];
       for (const item of shoppingItems) {
