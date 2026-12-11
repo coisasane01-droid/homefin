@@ -1,3 +1,4 @@
+import { verifyAdminSession } from './admin-auth.js';
 import { validateFamilySession } from './_family-session.js';
 const slugOk = s => /^[a-z0-9][a-z0-9-]{2,39}$/.test(s);
 const uuidOk = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -82,6 +83,15 @@ export default async function handler(req,res){
  if(typeof b.action==='string'&&b.action.startsWith('protection-')){
  const store=async(table,q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/'+table+'?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('Protection storage');return response.status===204?[]:await response.json();};
  const links=(q,m,v)=>store('homefin_protection_links',q,m,v),contacts=(q,m,v)=>store('homefin_protection_contacts',q,m,v);
+ if(b.action==='protection-admin-settings'){
+ if(!verifyAdminSession(req))return send(401,{error:'Sessão administrativa inválida.'});
+ const familyId=str(b.familyId,100);if(!familyId)return send(400,{error:'Família inválida.'});
+ const q={family_id:'eq.'+familyId};
+ if(typeof b.tripsEnabled==='boolean'){
+ const response=await fetch(url+'/rest/v1/homefin_protection_settings?on_conflict=family_id',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({family_id:familyId,trips_enabled:b.tripsEnabled})});if(!response.ok)throw Error('Protection settings');
+ }
+ const [setting]=await store('homefin_protection_settings',{...q,select:'trips_enabled',limit:'1'});return send(200,{tripsEnabled:setting?.trips_enabled!==false});
+ }
  const now=new Date().toISOString();
  const active={ended_at:'is.null',expires_at:'gt.'+now};
  if(b.action==='protection-public'){
@@ -104,6 +114,7 @@ export default async function handler(req,res){
  if(b.action==='protection-contact-delete'&&uuidOk(b.id)){await contacts({...scope,id:'eq.'+b.id},'DELETE');return send(200,{success:true});}
  if(b.action==='protection-list')return send(200,{links:await links({...scope,select:'id,token,kind,name,destination,created_at,expires_at,ended_at,arrived,updated_at,checkin_at,checkin_due_at',order:'created_at.desc',limit:'50'})});
  if(b.action==='protection-create'){
+ if(b.kind==='trip'){const [setting]=await store('homefin_protection_settings',{...scope,select:'trips_enabled',limit:'1'});if(setting?.trips_enabled===false)return send(403,{error:'Novas viagens desativadas para esta família.'});}
  if(b.consent!==true||!['trip','sos'].includes(b.kind))return send(400,{error:'Autorização necessária.'});
  let name=str(b.name,100),position={},sosId=null;
  if(b.kind==='sos'){if(!uuidOk(b.sosId))return send(400,{error:'SOS inválido.'});const [e]=await store('homefin_sos_events',{...scope,id:'eq.'+b.sosId,resolved_at:'is.null',limit:'1'});if(!e)return send(404,{error:'SOS indisponível.'});name=e.sender_name;sosId=e.id;position={latitude:e.latitude,longitude:e.longitude,updated_at:e.location_at||e.created_at};}
