@@ -44,7 +44,7 @@ export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
     if (req.method === 'OPTIONS') return res.status(204).end();
-    if (['GET','HEAD'].includes(req.method) || (req.method === 'POST' && ['public','nfc-public','nfc-report'].includes(req.body?.action))) return virtualCardsHandler(req,res);
+    if (['GET','HEAD'].includes(req.method) || (req.method === 'POST' && ['public','nfc-public','nfc-report','invite-rsvp'].includes(req.body?.action))) return virtualCardsHandler(req,res);
     return json(res,403,{error:'Operação indisponível no domínio público.'});
   }
   if (handleCors(req, res)) return;
