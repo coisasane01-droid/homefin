@@ -1,0 +1,2 @@
+ALTER TABLE public.homefin_protection_links ADD COLUMN IF NOT EXISTS native_secret_hash text;
+CREATE UNIQUE INDEX IF NOT EXISTS homefin_protection_native_secret ON public.homefin_protection_links(native_secret_hash) WHERE native_secret_hash IS NOT NULL;
