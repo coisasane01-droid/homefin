@@ -1,4 +1,5 @@
 import React from 'react';
+import SosDevice from './pages/SosDevice';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import Layout from './components/Layout';
@@ -80,6 +81,7 @@ const MainApp: React.FC = () => {
       <Routes>
         <Route path="/" element={<LandingHomeFin />} />
         <Route path="/login" element={<Auth />} />
+        <Route path="/sos-device" element={<SosDevice />} />
         <Route path="/setup" element={<PreConfiguracaoFamilia />} />
         <Route path="/plans" element={<Planos />} />
         <Route path="/admin" element={<AdminLogin />} />
