@@ -83,6 +83,20 @@ export default async function handler(req,res){
    return res.status(200).send(html);
  }
  const b=req.body||{};
+ if(['sos-admin-device-list','sos-admin-device-revoke'].includes(b.action)){
+ if(!await verifyAdminSession(req))return send(401,{error:'Sessão administrativa inválida.'});
+ const familyId=str(b.familyId,100);
+ if(!familyId)return send(400,{error:'Família inválida.'});
+ const revoke=b.action==='sos-admin-device-revoke';
+ if(revoke&&(!uuidOk(b.deviceId)||b.confirmed!==true))return send(400,{error:'Confirme a revogação.'});
+ const q={family_id:'eq.'+familyId,standalone_enabled:'eq.true',select:'id,name,created_at',...(revoke?{id:'eq.'+b.deviceId}:{order:'created_at.desc',limit:'100'})};
+ const response=await fetch(url+'/rest/v1/homefin_sos_devices?'+new URLSearchParams(q),{method:revoke?'PATCH':'GET',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(revoke?{body:JSON.stringify({standalone_enabled:false})}:{})});
+ if(!response.ok)return send(503,{error:'Gerenciamento SOS indisponível.'});
+ const devices=await response.json();
+ if(revoke&&!devices.length)return send(404,{error:'Autorização não encontrada.'});
+ return send(200,revoke?{success:true}:{devices});
+ }
+
  if(b.action==='sos-enrollment-activate'){
  res.setHeader('Cache-Control','no-store');
  const code=typeof b.code==='string'?b.code.trim().toLowerCase():'';
