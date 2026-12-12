@@ -95,6 +95,23 @@ const SuperAdmin: React.FC = () => {
   const [sosCode,setSosCode]=useState('');
   const [sosError,setSosError]=useState('');
   const [sosBusy,setSosBusy]=useState(false);
+  const [sosDevices,setSosDevices]=useState<{id:string;name:string;created_at:string}[]>([]);
+  const [sosListFamily,setSosListFamily]=useState('');
+  const manageSosDevices=async(deviceId?:string)=>{
+    const familyId=enrollmentFamilyId;
+    if(!familyId||sosBusy)return;
+    if(deviceId&&!window.confirm('Revogar a autorização SOS deste aparelho?'))return;
+    setSosBusy(true);setSosError('');
+    try{
+      const request=async(action:string,extra:object={})=>{
+        const response=await fetch(homefinApiUrl('/api/family-data?mode=virtual-cards'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('homefin_admin_session_token')},body:JSON.stringify({action,familyId,...extra})});
+        const result=await response.json();if(!response.ok)throw Error(result.error||'Falha no gerenciamento SOS.');return result;
+      };
+      if(deviceId)await request('sos-admin-device-revoke',{deviceId,confirmed:true});
+      const result=await request('sos-admin-device-list');setSosDevices(Array.isArray(result.devices)?result.devices:[]);setSosListFamily(familyId);
+    }catch(e){setSosError(e instanceof Error?e.message:'Falha no gerenciamento SOS.');}finally{setSosBusy(false);}
+  };
+
   const issueSosCode=async()=>{
     if(!enrollmentFamilyId||!sosDeviceName.trim()||!window.confirm('Confirma a titularidade da família e a autorização deste aparelho exclusivamente para SOS?'))return;
     setSosBusy(true);setSosCode('');setSosError('');
@@ -1107,6 +1124,8 @@ const SuperAdmin: React.FC = () => {
               <p className="text-sm font-semibold break-all">Família: {enrollmentFamilyId || 'Selecione uma família acima'}</p>
               <input className="my-3 w-full rounded-lg border p-3 text-gray-900 bg-white" placeholder="Nome do aparelho SOS" value={sosDeviceName} maxLength={100} onChange={e=>setSosDeviceName(e.target.value)} />
               <button type="button" disabled={sosBusy||!enrollmentFamilyId||!sosDeviceName.trim()} onClick={()=>void issueSosCode()} className="rounded-lg bg-red-700 px-4 py-3 text-white font-bold disabled:opacity-50">{sosBusy?'Emitindo…':'Gerar código de ativação SOS'}</button>
+              <button type="button" disabled={sosBusy||!enrollmentFamilyId} onClick={()=>void manageSosDevices()} className="block mt-3 rounded-lg border border-red-700 px-4 py-2 font-semibold disabled:opacity-50">Consultar aparelhos autorizados</button>
+              {sosListFamily===enrollmentFamilyId&&sosListFamily&&<div className="mt-3 space-y-2">{!sosDevices.length&&<p>Nenhum aparelho SOS autorizado.</p>}{sosDevices.map(device=><div key={device.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3"><div><p className="font-semibold">{device.name}</p><p className="text-xs">{new Date(device.created_at).toLocaleString()}</p></div><button type="button" disabled={sosBusy} onClick={()=>void manageSosDevices(device.id)} className="rounded border border-red-700 px-3 py-2">Revogar SOS</button></div>)}</div>}
               {sosError&&<p role="alert" className="mt-2">{sosError}</p>}
               {sosCode&&<div className="mt-3 bg-white rounded-lg p-3"><p className="text-sm">Código de uso único, válido por 15 minutos. Entregue apenas ao titular verificado.</p><input readOnly value={sosCode} className="w-full my-2 border rounded p-2 font-mono text-xs" aria-label="Código SOS"/><button type="button" onClick={()=>void navigator.clipboard.writeText(sosCode).catch(()=>setSosError('Selecione e copie o código manualmente.'))} className="mr-3 underline">Copiar código</button><button type="button" onClick={()=>setSosCode('')} className="underline">Ocultar</button></div>}
             </section>
