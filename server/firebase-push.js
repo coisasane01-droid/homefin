@@ -20,3 +20,23 @@ export async function sendFirebasePush(token,title,body,url='/'){
  if(!response.ok){const data=await response.json().catch(()=>({}));return {success:false,unregistered:data.error?.details?.some(d=>d.errorCode==='UNREGISTERED')===true};}
  return {success:true};
 }
+
+export async function nativeSubscriptions(familyId){
+ const base=(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||'').replace(/\/$/,'');
+ const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ const headers={apikey:key,Authorization:'Bearer '+key};
+ const q=new URLSearchParams({family_id:'eq.'+familyId,select:'token'});
+ const response=await fetch(base+'/rest/v1/homefin_native_push_tokens?'+q,{headers});
+ if(!response.ok)throw Error('Consulta de dispositivos Android indisponível');
+ return (await response.json()).map(row=>({nativeToken:row.token,familyId}));
+}
+export async function deliverNative(row,payload){
+ const p=JSON.parse(payload);
+ const result=await sendFirebasePush(row.nativeToken,'HomeFin', 'Você tem uma nova notificação. Consulte o aplicativo.','/');
+ if(result.unregistered){
+ const base=(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||'').replace(/\/$/,'');
+ const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ await fetch(base+'/rest/v1/homefin_native_push_tokens?'+new URLSearchParams({token:'eq.'+row.nativeToken,family_id:'eq.'+row.familyId}),{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+key}});
+ }
+ if(!result.success)throw Error('Envio Firebase não aceito');
+}
