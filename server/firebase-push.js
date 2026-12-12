@@ -16,7 +16,7 @@ export async function firebaseAccess(){
 }
 export async function sendFirebasePush(token,title,body,url='/'){
  const auth=await firebaseAccess();
- const response=await fetch('https://fcm.googleapis.com/v1/projects/'+encodeURIComponent(auth.project)+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+auth.token,'Content-Type':'application/json'},body:JSON.stringify({message:{token,notification:{title:String(title),body:String(body)},data:{url:String(url)},android:{priority:'HIGH'}}}),signal:AbortSignal.timeout(10000)});
+ const response=await fetch('https://fcm.googleapis.com/v1/projects/'+encodeURIComponent(auth.project)+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+auth.token,'Content-Type':'application/json'},body:JSON.stringify({message:{token,notification:{title:String(title),body:String(body)},data:{url:String(url)},android:{priority:'HIGH',ttl:title==='HomeFin · SOS'?'300s':'3600s',notification:{sound:'default',...(title==='HomeFin · SOS'?{channel_id:'homefin_sos',notification_priority:'PRIORITY_HIGH'}:{})}}}}),signal:AbortSignal.timeout(10000)});
  if(!response.ok){const data=await response.json().catch(()=>({}));return {success:false,unregistered:data.error?.details?.some(d=>d.errorCode==='UNREGISTERED')===true};}
  return {success:true};
 }
@@ -32,7 +32,8 @@ export async function nativeSubscriptions(familyId){
 }
 export async function deliverNative(row,payload){
  const p=JSON.parse(payload);
- const result=await sendFirebasePush(row.nativeToken,'HomeFin', 'Você tem uma nova notificação. Consulte o aplicativo.','/');
+ const urgent=p.title==='HomeFin · SOS';
+ const result=await sendFirebasePush(row.nativeToken,urgent?'HomeFin · SOS':'HomeFin',urgent?'Pedido de ajuda familiar. Abra o aplicativo.':'Você tem uma nova notificação. Consulte o aplicativo.',urgent?'/#/family-protection':'/');
  if(result.unregistered){
  const base=(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||'').replace(/\/$/,'');
  const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
