@@ -1,3 +1,4 @@
+import {randomBytes,createHash} from 'node:crypto';
 async function notifyAndroidFamily(familyId,title){try{const rows=await nativeSubscriptions(familyId);const results=await Promise.allSettled(rows.map(row=>deliverNative(row,JSON.stringify({title,body:'Consulte o aplicativo.',url:'/'}))));return results.filter(x=>x.status==='fulfilled').length;}catch{return 0;}}
 import {nativeSubscriptions,deliverNative} from '../server/firebase-push.js';
 import { verifyAdminSession } from './admin-auth.js';
@@ -82,6 +83,20 @@ export default async function handler(req,res){
    return res.status(200).send(html);
  }
  const b=req.body||{};
+ if(b.action==='sos-enrollment-issue'){
+ if(!await verifyAdminSession(req))return send(401,{error:'Sessão administrativa inválida.'});
+ const familyId=str(b.familyId,100),deviceName=str(b.deviceName,100);
+ if(!/^[a-z0-9][a-z0-9-]{0,99}$/.test(familyId)||!deviceName||b.confirmed!==true)return send(400,{error:'Confirme a família e o aparelho.'});
+ const headers={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
+ const family=await fetch(url+'/rest/v1/homefin_data?'+new URLSearchParams({family_id:'eq.'+familyId,select:'family_id',limit:'1'}),{headers});
+ if(!family.ok||!(await family.json()).length)return send(404,{error:'Família indisponível.'});
+ const code=randomBytes(16).toString('hex'),expiresAt=new Date(Date.now()+900000).toISOString();
+ const response=await fetch(url+'/rest/v1/homefin_sos_enrollment',{method:'POST',headers,body:JSON.stringify({family_id:familyId,device_name:deviceName,code_hash:createHash('sha256').update(code).digest('hex'),expires_at:expiresAt})});
+ if(!response.ok)return send(503,{error:'Não foi possível emitir autorização.'});
+ res.setHeader('Cache-Control','no-store');
+ return send(200,{code,expiresAt});
+ }
+
  if(['native-push-register','native-push-remove'].includes(b.action)){
  const familyId=str(b.familyId,100);
  if(!familyId||!(await validateFamilySession(req,familyId)).valid)return send(401,{error:'Sessão inválida.'});
