@@ -328,8 +328,8 @@ const Auth: React.FC = () => {
   };
 
   const cancelRecovery = () => {
-    setMode(hasRecovery ? 'login' : 'reset_warning');
-    setMessage(hasRecovery ? 'Digite seu código de acesso' : 'Acesso precisa de configuração');
+    setMode(familyEnrolled !== false ? 'login' : 'reset_warning');
+    setMessage(familyEnrolled !== false ? t('auth.enterCode') : t('auth.serverNotConfigured'));
     setError('');
     setRecoveryInput('');
     setRecoveryPin('');
@@ -460,7 +460,8 @@ const Auth: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setMode('reset_warning');
+                  setMode(familyEnrolled !== false ? 'login' : 'reset_warning');
+                  setMessage(familyEnrolled !== false ? t('auth.enterCode') : t('auth.serverNotConfigured'));
                   setError('');
                 }}
                 className={`w-full py-2 hover:opacity-80 ${hasBackground ? 'text-white' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
