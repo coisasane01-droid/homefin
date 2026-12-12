@@ -117,6 +117,7 @@ export default async function handler(req,res){
  if(b.kind==='trip'){const [setting]=await store('homefin_protection_settings',{...scope,select:'trips_enabled',limit:'1'});if(setting?.trips_enabled===false)return send(403,{error:'Novas viagens desativadas para esta família.'});}
  if(b.consent!==true||!['trip','sos'].includes(b.kind))return send(400,{error:'Autorização necessária.'});
  let name=str(b.name,100),position={},sosId=null;if(b.kind==='trip'&&(b.targetLatitude!=null||b.targetLongitude!=null)){if(!Number.isFinite(b.targetLatitude)||!Number.isFinite(b.targetLongitude)||Math.abs(b.targetLatitude)>90||Math.abs(b.targetLongitude)>180)return send(400,{error:'Destino inválido.'});position={target_latitude:b.targetLatitude,target_longitude:b.targetLongitude};}
+ if(b.kind==='sos')return send(403,{error:'Compartilhamento externo de SOS temporariamente indisponível. O SOS familiar permanece ativo.'});
  if(b.kind==='sos'){if(!uuidOk(b.sosId))return send(400,{error:'SOS inválido.'});const [e]=await store('homefin_sos_events',{...scope,id:'eq.'+b.sosId,resolved_at:'is.null',limit:'1'});if(!e)return send(404,{error:'SOS indisponível.'});name=e.sender_name;sosId=e.id;position={latitude:e.latitude,longitude:e.longitude,updated_at:e.location_at||e.created_at};}
  if(!name)return send(400,{error:'Informe seu nome.'});
  const minutes=[30,60,240,480].includes(b.minutes)?b.minutes:60;
