@@ -22,3 +22,15 @@ export async function registerAndroidPush(familyId:string):Promise<void>{
  localStorage.setItem('homefin_native_push_'+familyId,token);
  }finally{clearTimeout(timer);await registration.remove();await failure.remove();}
 }
+
+export async function removeAndroidPush(familyId:string):Promise<void>{
+ const token=localStorage.getItem('homefin_native_push_'+familyId);
+ if(token){
+ const session=await getFamilySessionToken(familyId);
+ if(!session)throw Error('Sessão familiar inválida.');
+ const response=await fetch(homefinApiUrl('/api/family-data?mode=virtual-cards'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},body:JSON.stringify({action:'native-push-remove',familyId,token})});
+ if(!response.ok)throw Error('Não foi possível remover o cadastro de notificações.');
+ }
+ await PushNotifications.unregister();
+ localStorage.removeItem('homefin_native_push_'+familyId);
+}
