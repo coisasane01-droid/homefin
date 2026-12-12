@@ -7,6 +7,7 @@ export async function registerAndroidPush(familyId:string):Promise<void>{
  let permission=await PushNotifications.checkPermissions();
  if(permission.receive!=='granted')permission=await PushNotifications.requestPermissions();
  if(permission.receive!=='granted')throw Error('Autorize as notificações nas configurações do Android.');
+ await PushNotifications.createChannel({id:'homefin_sos',name:'HomeFin SOS',description:'Pedidos de ajuda familiar',importance:5,visibility:0,vibration:true,sound:'default'});
  const session=await getFamilySessionToken(familyId);
  if(!session)throw Error('Sessão familiar inválida.');
  let resolveToken:(token:string)=>void=()=>{},rejectToken:(error:Error)=>void=()=>{};
