@@ -10,8 +10,8 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
 public class TripLocationService extends Service implements LocationListener {
- private LocationManager manager; private String id,secret; private long expiry,last; private volatile boolean active;
- private final ExecutorService worker=Executors.newSingleThreadExecutor();
+ private LocationManager manager; private volatile String id,secret; private long expiry,last; private volatile boolean active;
+ private final ExecutorService worker=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<Runnable>(1),new ThreadPoolExecutor.DiscardOldestPolicy());
  private final Handler handler=new Handler(Looper.getMainLooper());
  private final Runnable expire=()->stopSelf();
  @Override public IBinder onBind(Intent i){return null;}
@@ -33,7 +33,7 @@ public class TripLocationService extends Service implements LocationListener {
  final String trip=id,credential=secret;
  worker.execute(()->{if(!active||!trip.equals(id)||!credential.equals(secret))return;HttpURLConnection c=null;try{
  JSONObject data=new JSONObject();data.put("action","protection-update");data.put("id",trip);data.put("nativeSecret",credential);data.put("consent",true);data.put("latitude",l.getLatitude());data.put("longitude",l.getLongitude());data.put("accuracy",l.getAccuracy());if(l.hasSpeed())data.put("speed",l.getSpeed());BatteryManager bm=getSystemService(BatteryManager.class);int battery=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);if(battery>=0&&battery<=100)data.put("battery",battery);
- c=(HttpURLConnection)new URL("https://homefinapp.vercel.app/api/family-data?mode=virtual-cards").openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(java.io.OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}int status=c.getResponseCode();if(status==401||status==403||status==404)handler.post(()->{if(trip.equals(id))stopSelf();});
+ c=(HttpURLConnection)new URL("https://homefinapp.vercel.app/api/family-data?mode=virtual-cards").openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");try(java.io.OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}int status=c.getResponseCode();boolean arrived=false;if(status==200){try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){StringBuilder body=new StringBuilder();String line;while((line=reader.readLine())!=null&&body.length()<8192)body.append(line);arrived=new JSONObject(body.toString()).optBoolean("arrived",false);}}if(arrived||status==401||status==403||status==404)handler.post(()->{if(trip.equals(id)&&credential.equals(secret))stopSelf();});
  }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}});
  }
  @Override public void onProviderEnabled(String p){} @Override public void onProviderDisabled(String p){} @Override public void onStatusChanged(String p,int s,Bundle b){}
