@@ -83,6 +83,20 @@ export default async function handler(req,res){
    return res.status(200).send(html);
  }
  const b=req.body||{};
+ if(b.action==='sos-enrollment-activate'){
+ res.setHeader('Cache-Control','no-store');
+ const code=typeof b.code==='string'?b.code.trim().toLowerCase():'';
+ if(!/^[a-f0-9]{32}$/.test(code)||b.consent!==true)return send(400,{error:'Informe o código e confirme a autorização SOS.'});
+ const secret=globalThis.crypto.randomUUID();
+ const hash=v=>createHash('sha256').update(v).digest('hex');
+ const response=await fetch(url+'/rest/v1/rpc/homefin_activate_sos_device',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({p_code_hash:hash(code),p_secret_hash:hash(secret)})});
+ if(!response.ok)return send(503,{error:'Ativação SOS indisponível.'});
+ const rows=await response.json();
+ const device=Array.isArray(rows)?rows[0]:null;
+ if(!device)return send(403,{error:'Código inválido, expirado ou já utilizado.'});
+ return send(200,{success:true,deviceId:device.device_id,familyId:device.family_id,deviceName:device.device_name,secret});
+ }
+
  if(b.action==='sos-enrollment-issue'){
  if(!await verifyAdminSession(req))return send(401,{error:'Sessão administrativa inválida.'});
  const familyId=str(b.familyId,100),deviceName=str(b.deviceName,100);
