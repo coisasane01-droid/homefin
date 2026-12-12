@@ -1,0 +1,1 @@
+ALTER TABLE public.homefin_protection_links ADD COLUMN IF NOT EXISTS target_latitude double precision CHECK (target_latitude BETWEEN -90 AND 90), ADD COLUMN IF NOT EXISTS target_longitude double precision CHECK (target_longitude BETWEEN -180 AND 180), ADD COLUMN IF NOT EXISTS arrival_near_count integer NOT NULL DEFAULT 0 CHECK (arrival_near_count BETWEEN 0 AND 3);
