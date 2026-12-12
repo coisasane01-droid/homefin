@@ -1,3 +1,4 @@
+import { isAndroidPush, registerAndroidPush, removeAndroidPush } from '../services/nativePush';
 import SosSettings from '../components/SosSettings';
 import { showNotification } from '../services/utils/notifications';
 import { subscribeToPush, unsubscribeFromPush } from '../services/pushNotifications';
@@ -188,7 +189,7 @@ const Settings: React.FC = () => {
   const quickMenu = normalizeQuickMenu(settings.quickMenu);
 
     const handleToggleNotifications = async () => {
-    if (!('Notification' in window)) {
+    if (!isAndroidPush() && !('Notification' in window)) {
       showNotification(
         'Seu navegador não suporta notificações.',
         'warning'
@@ -199,7 +200,7 @@ const Settings: React.FC = () => {
     const newState = !notificationsEnabled;
 
     if (newState) {
-      if (Notification.permission === 'denied') {
+      if (!isAndroidPush() && Notification.permission === 'denied') {
         showNotification(
           'As notificações estão bloqueadas pelo navegador. Para ativar, permita as notificações nas configurações do navegador e recarregue a página.',
           'warning'
@@ -211,7 +212,8 @@ const Settings: React.FC = () => {
         const familyId =
           localStorage.getItem('homefin_current_family_id') || 'v1';
 
-        await subscribeToPush(familyId, 'family');
+        if (isAndroidPush()) await registerAndroidPush(familyId);
+        else await subscribeToPush(familyId, 'family');
 
         const updatedSettings = {
           ...settings,
@@ -225,7 +227,7 @@ const Settings: React.FC = () => {
         // A inscrição Push já foi confirmada no servidor.
         // A notificação de teste usa o Service Worker para compatibilidade com PWA/celulares.
         try {
-          const registration = await navigator.serviceWorker.getRegistration('/');
+          const registration = isAndroidPush() ? undefined : await navigator.serviceWorker.getRegistration('/');
           if (registration) {
             await registration.showNotification('Notificações Ativadas', {
               body: 'Você receberá alertas do HomeFin mesmo quando o aplicativo estiver em segundo plano.',
@@ -260,7 +262,8 @@ const Settings: React.FC = () => {
 
     try {
       const familyId = localStorage.getItem('homefin_current_family_id') || 'v1';
-      await unsubscribeFromPush(familyId, 'family');
+      if (isAndroidPush()) await removeAndroidPush(familyId);
+      else await unsubscribeFromPush(familyId, 'family');
     } catch (error) {
       console.error(
         'Erro ao desativar notificações Push:',
