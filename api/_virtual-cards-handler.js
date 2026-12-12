@@ -80,6 +80,17 @@ export default async function handler(req,res){
    return res.status(200).send(html);
  }
  const b=req.body||{};
+ if(['native-push-register','native-push-remove'].includes(b.action)){
+ const familyId=str(b.familyId,100);
+ if(!familyId||!(await validateFamilySession(req,familyId)).valid)return send(401,{error:'Sessão inválida.'});
+ if(typeof b.token!=='string'||b.token.length<20||b.token.length>4096||!/^[A-Za-z0-9_:\-]+$/.test(b.token))return send(400,{error:'Token inválido.'});
+ const registering=b.action==='native-push-register';
+ const q=registering?{on_conflict:'token'}:{token:'eq.'+b.token,family_id:'eq.'+familyId};
+ const response=await fetch(url+'/rest/v1/homefin_native_push_tokens?'+new URLSearchParams(q),{method:registering?'POST':'DELETE',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:registering?'resolution=merge-duplicates,return=minimal':'return=minimal'},...(registering?{body:JSON.stringify({token:b.token,family_id:familyId,updated_at:new Date().toISOString()})}:{})});
+ if(!response.ok)return send(503,{error:'Cadastro de notificações indisponível.'});
+ return send(200,{success:true});
+ }
+
  if(typeof b.action==='string'&&b.action.startsWith('protection-')){
  const store=async(table,q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/'+table+'?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('Protection storage');return response.status===204?[]:await response.json();};
  const links=(q,m,v)=>store('homefin_protection_links',q,m,v),contacts=(q,m,v)=>store('homefin_protection_contacts',q,m,v);
