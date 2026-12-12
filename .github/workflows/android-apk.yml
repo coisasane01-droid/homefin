@@ -45,3 +45,5 @@ jobs:
           if-no-files-found: error
 
 # Build revision: native trip location integration
+
+# Rebuild: server-confirmed trip arrival and bounded GPS updates
