@@ -1,3 +1,4 @@
+import {nativeSubscriptions,deliverNative} from '../firebase-push.js';
 import crypto from 'crypto';
 import webpush from 'web-push';
 import {isSupportedPushEndpoint} from '../../api/_push-endpoint.js';
@@ -17,11 +18,13 @@ export default async function handler(req,res){
  if(now-Date.parse(t.updated_at||t.created_at)>120000)notices.push(['offline',t.updated_at||t.created_at,'Localização sem atualização há mais de dois minutos']);
  if(t.battery_percent!=null&&t.battery_percent<=15)notices.push(['battery',t.created_at,'Bateria baixa durante viagem']);}
  const subs=await db('homefin_push_subscriptions',{family_id:'eq.'+t.family_id,user_type:'eq.family',select:'endpoint,subscription'});
- if(!subs.length)continue;
+ const native=await nativeSubscriptions(t.family_id).catch(()=>[]);
+ if(!subs.length&&!native.length)continue;
  for(const [kind,marker,title] of notices){
  const claim=await db('homefin_protection_notices',{on_conflict:'link_id,kind,marker'},'POST',{link_id:t.id,kind,marker});if(!claim.length)continue;
  const results=await Promise.allSettled(subs.filter(s=>isSupportedPushEndpoint(s.endpoint)).map(s=>webpush.sendNotification(s.subscription,JSON.stringify({title:'HomeFin Proteção',body:title+'. Consulte o aplicativo.',url:'https://homefinapp.vercel.app/#/family-protection',tag:'protection-'+t.id+'-'+kind}))));
- if(results.some(x=>x.status==='fulfilled'))sent++;else{failed++;await db('homefin_protection_notices',{link_id:'eq.'+t.id,kind:'eq.'+kind,marker:'eq.'+marker},'DELETE');}
+ const nativeResults=await Promise.allSettled(native.map(row=>deliverNative(row,JSON.stringify({title:'HomeFin Proteção',body:title,url:'/'}))));
+ if([...results,...nativeResults].some(x=>x.status==='fulfilled'))sent++;else{failed++;await db('homefin_protection_notices',{link_id:'eq.'+t.id,kind:'eq.'+kind,marker:'eq.'+marker},'DELETE');}
  }
  }
  return res.status(200).json({success:true,sent,failed});
