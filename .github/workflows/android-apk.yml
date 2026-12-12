@@ -35,6 +35,13 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Configure Firebase Android
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          test -n "$FIREBASE_CONFIG" || { echo "Firebase configuration missing"; exit 1; }
+          printf '%s' "$FIREBASE_CONFIG" > android/app/google-services.json
+          node -e 'const c=require("./android/app/google-services.json"); if(c.project_info?.project_id!=="homefin-a36fa" || !c.client?.some(x=>x.client_info?.android_client_info?.package_name==="app.homefin.mobile")) process.exit(1)'
       - run: npx cap sync android
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: android
