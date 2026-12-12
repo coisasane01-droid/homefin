@@ -199,7 +199,15 @@ export default async function handler(req,res){
  await notifyAndroidFamily(rows[0].family_id,'HomeFin · Proteção Familiar');
  return send(200,{success:true});
  }
- const familyId=str(b.familyId,100);const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});
+ let familyId=str(b.familyId,100);let sosOnlyDevice=null;
+ if(b.action==='nfc-sos-send'&&b.sosOnly===true){
+ if(!uuidOk(b.deviceId)||!uuidOk(b.deviceSecret))return send(401,{error:'Aparelho não autorizado.'});
+ const response=await fetch(url+'/rest/v1/homefin_sos_devices?'+new URLSearchParams({id:'eq.'+b.deviceId,secret_hash:'eq.'+createHash('sha256').update(b.deviceSecret).digest('hex'),standalone_enabled:'eq.true',select:'id,name,family_id',limit:'1'}),{headers:{apikey:key,Authorization:'Bearer '+key}});
+ if(!response.ok)return send(503,{error:'Validação SOS indisponível.'});
+ [sosOnlyDevice]=await response.json();
+ if(!sosOnlyDevice)return send(403,{error:'Autorização SOS revogada ou inválida.'});
+ familyId=sosOnlyDevice.family_id;
+ }else{const session=await validateFamilySession(req,familyId);if(!session.valid)return send(401,{error:'Sessão inválida.'});}
  const scope={family_id:'eq.'+familyId};
  if(['nfc-sos-device-list','nfc-sos-device-create','nfc-sos-device-delete'].includes(b.action)){
  const devices=async(q,method='GET',body)=>{const response=await fetch(url+'/rest/v1/homefin_sos_devices?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('SOS device storage');return response.status===204?[]:await response.json();};
@@ -230,7 +238,7 @@ export default async function handler(req,res){
  }
  if(b.action==='nfc-sos-list')return send(200,{events:(await sos({...scope,order:'created_at.desc',limit:'100'})).map(({external_secret_hash,...event})=>event)});
  if(b.action==='nfc-sos-resolve'){if(!uuidOk(b.id))return send(400,{error:'Alerta inválido.'});await sos({...scope,id:'eq.'+b.id,resolved_at:'is.null'},'PATCH',{resolved_at:new Date().toISOString()});return send(200,{success:true});}
- const name=str(b.name,100);if(!name||b.confirmed!==true)return send(400,{error:'Confirme o pedido de ajuda.'});
+ const name=sosOnlyDevice?sosOnlyDevice.name:str(b.name,100);if(!name||b.confirmed!==true)return send(400,{error:'Confirme o pedido de ajuda.'});
  const recent=await sos({...scope,created_at:'gte.'+new Date(Date.now()-15000).toISOString(),sender_name:'eq.'+name,limit:'1'});if(recent.length)return send(429,{error:'Pedido recente já registrado. Aguarde alguns segundos.'});
  const valid=b.locationConsent===true&&typeof b.latitude==='number'&&typeof b.longitude==='number'&&Number.isFinite(b.latitude)&&Number.isFinite(b.longitude)&&Math.abs(b.latitude)<=90&&Math.abs(b.longitude)<=180;
  let position=valid?{latitude:b.latitude,longitude:b.longitude,location_source:'current',location_at:new Date().toISOString()}:{latitude:null,longitude:null,location_source:null,location_at:null};
@@ -238,6 +246,7 @@ export default async function handler(req,res){
  const externalSecret=globalThis.crypto.randomUUID();const externalHash=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(externalSecret))),x=>x.toString(16).padStart(2,'0')).join('');const rows=await sos({},'POST',{family_id:familyId,sender_name:name,external_secret_hash:externalHash,...position});
  let accepted=0;try{const publicKey=process.env.VAPID_PUBLIC_KEY,privateKey=process.env.VAPID_PRIVATE_KEY;if(publicKey&&privateKey){const push=(await import('web-push')).default;const response=await fetch(url+'/rest/v1/homefin_push_subscriptions?'+new URLSearchParams({...scope,user_type:'eq.family',select:'subscription',limit:'100'}),{headers:{apikey:key,Authorization:'Bearer '+key}});if(response.ok){const results=await Promise.allSettled((await response.json()).map(item=>push.sendNotification(typeof item.subscription==='string'?JSON.parse(item.subscription):item.subscription,JSON.stringify({title:'HomeFin · SOS',body:'Pedido de ajuda familiar. Abra o aplicativo para consultar.',url:'/#/family-protection',tag:'homefin-sos-'+rows[0].id}),{TTL:300,timeout:5000,vapidDetails:{subject:'https://homefinapp.vercel.app',publicKey,privateKey}})));accepted=results.filter(x=>x.status==='fulfilled').length;}}}catch(e){console.error('SOS push failed');}
  accepted+=await notifyAndroidFamily(familyId,'HomeFin · SOS');
+ if(sosOnlyDevice)return send(200,{success:true,pushAccepted:accepted});
  const {external_secret_hash,...safeEvent}=rows[0];return send(200,{event:safeEvent,externalSecret,pushAccepted:accepted});
  }
  if(b.action.startsWith('nfc-gps-')){
