@@ -91,6 +91,23 @@ const SuperAdmin: React.FC = () => {
   const [adminPushSubscribed, setAdminPushSubscribed] = useState<boolean | null>(null);
   const [adminPushBusy, setAdminPushBusy] = useState(false);
   const [enrollmentFamilyId, setEnrollmentFamilyId] = useState('');
+  const [sosDeviceName,setSosDeviceName]=useState('');
+  const [sosCode,setSosCode]=useState('');
+  const [sosError,setSosError]=useState('');
+  const [sosBusy,setSosBusy]=useState(false);
+  const issueSosCode=async()=>{
+    if(!enrollmentFamilyId||!sosDeviceName.trim()||!window.confirm('Confirma a titularidade da família e a autorização deste aparelho exclusivamente para SOS?'))return;
+    setSosBusy(true);setSosCode('');setSosError('');
+    try{
+      const token=sessionStorage.getItem('homefin_admin_session_token');
+      const response=await fetch(homefinApiUrl('/api/family-data?mode=virtual-cards'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'sos-enrollment-issue',familyId:enrollmentFamilyId,deviceName:sosDeviceName,confirmed:true})});
+      const result=await response.json();
+      if(!response.ok||typeof result.code!=='string')throw Error(result.error||'Falha na autorização SOS.');
+      setSosCode(result.code);
+    }catch(e){setSosError(e instanceof Error?e.message:'Falha na autorização SOS.');}finally{setSosBusy(false);}
+  };
+  useEffect(()=>{setSosCode('');setSosError('');},[enrollmentFamilyId]);
+
   const [enrollmentPurpose, setEnrollmentPurpose] = useState<'provision' | 'pin_recovery'>('provision');
   const [enrollmentVerificationMethod, setEnrollmentVerificationMethod] = useState('');
   const [enrollmentOwnershipVerified, setEnrollmentOwnershipVerified] = useState(false);
@@ -1083,6 +1100,15 @@ const SuperAdmin: React.FC = () => {
                   O código foi ocultado, mas continua válido até a expiração. Emitir outro para esta família invalida o código anterior.
                 </p>
               )}
+            </section>
+            <section className="my-4 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
+              <h3 className="font-bold text-lg">Autorizar aparelho SOS</h3>
+              <p className="text-sm my-2">Use a família selecionada acima. Esta autorização não altera o PIN e não concede acesso financeiro.</p>
+              <p className="text-sm font-semibold break-all">Família: {enrollmentFamilyId || 'Selecione uma família acima'}</p>
+              <input className="my-3 w-full rounded-lg border p-3 text-gray-900 bg-white" placeholder="Nome do aparelho SOS" value={sosDeviceName} maxLength={100} onChange={e=>setSosDeviceName(e.target.value)} />
+              <button type="button" disabled={sosBusy||!enrollmentFamilyId||!sosDeviceName.trim()} onClick={()=>void issueSosCode()} className="rounded-lg bg-red-700 px-4 py-3 text-white font-bold disabled:opacity-50">{sosBusy?'Emitindo…':'Gerar código de ativação SOS'}</button>
+              {sosError&&<p role="alert" className="mt-2">{sosError}</p>}
+              {sosCode&&<div className="mt-3 bg-white rounded-lg p-3"><p className="text-sm">Código de uso único, válido por 15 minutos. Entregue apenas ao titular verificado.</p><input readOnly value={sosCode} className="w-full my-2 border rounded p-2 font-mono text-xs" aria-label="Código SOS"/><button type="button" onClick={()=>void navigator.clipboard.writeText(sosCode).catch(()=>setSosError('Selecione e copie o código manualmente.'))} className="mr-3 underline">Copiar código</button><button type="button" onClick={()=>setSosCode('')} className="underline">Ocultar</button></div>}
             </section>
             <div className="w-full">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
