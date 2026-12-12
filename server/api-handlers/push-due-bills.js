@@ -1,3 +1,4 @@
+import {nativeSubscriptions,deliverNative} from '../firebase-push.js';
 import crypto from 'crypto';
 import webpush from 'web-push';
 import { isSupportedPushEndpoint } from '../../api/_push-endpoint.js';
@@ -166,6 +167,7 @@ export default async function handler(req, res) {
         `homefin_push_subscriptions?${subscriptionsQuery}`
       ) || [];
 
+      subscriptions.push(...await nativeSubscriptions(familyId).catch(()=>[]));
       if (!subscriptions.length) {
         skipped++;
         continue;
@@ -204,6 +206,7 @@ export default async function handler(req, res) {
         });
 
         const results = await Promise.allSettled(subscriptions.map(async subscription => {
+          if (subscription.nativeToken) {try{await deliverNative(subscription,payload);return {sent:true,expired:false};}catch{return {sent:false,expired:false};}}
           if (!isSupportedPushEndpoint(subscription.endpoint)) {
             return { sent: false, expired: false };
           }
@@ -274,6 +277,7 @@ export default async function handler(req, res) {
         });
 
         const results = await Promise.allSettled(subscriptions.map(async subscription => {
+          if (subscription.nativeToken) {try{await deliverNative(subscription,payload);return {sent:true,expired:false};}catch{return {sent:false,expired:false};}}
           if (!isSupportedPushEndpoint(subscription.endpoint)) {
             return { sent: false, expired: false };
           }
@@ -320,6 +324,7 @@ export default async function handler(req, res) {
           const labels={vaccine:'Vacinação',medicine:'Medicamento',food:'Alimentação',exam:'Exame / consulta'};
           const payload=JSON.stringify({title:'🐾 HomeFin Pet — '+(kind==='pet_today'?'Hoje':'Amanhã'),body:(labels[item.category]||'Cuidado')+': '+String(item.title).slice(0,120),icon:'/pwa-192x192.png',badge:'/pwa-192x192.png',url:'https://homefinapp.vercel.app/#/pets'});
           const outcomes=await Promise.allSettled(subscriptions.map(async sub=>{
+            if(sub.nativeToken){try{await deliverNative(sub,payload);return true;}catch{return false;}}
             if(!isSupportedPushEndpoint(sub.endpoint))return false;
             try{await webpush.sendNotification(sub.subscription,payload);return true;}catch(e){if([404,410].includes(Number(e.statusCode)))await removeExpired(sub.endpoint,familyId).catch(()=>{});return false;}
           }));
@@ -353,6 +358,7 @@ export default async function handler(req, res) {
         });
 
         const results = await Promise.allSettled(subscriptions.map(async subscription => {
+          if (subscription.nativeToken) {try{await deliverNative(subscription,payload);return {sent:true,expired:false};}catch{return {sent:false,expired:false};}}
           if (!isSupportedPushEndpoint(subscription.endpoint)) return { sent: false, expired: false };
           try {
             await webpush.sendNotification(subscription.subscription, payload);
