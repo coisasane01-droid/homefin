@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -495,6 +496,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   };
 
   const handleLogout = async () => {
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+      try {
+        await registerPlugin<{stop(): Promise<void>}>('TripLocation').stop();
+      } catch (error) {
+        console.error('Falha ao parar GPS da viagem:', error);
+        showNotification('Não foi possível confirmar a parada do GPS. Use Parar GPS na notificação do Android.', 'warning');
+        return;
+      }
+    }
     const familyId = localStorage.getItem('homefin_current_family_id');
 
     if (familyId && familyId !== 'v1') {
