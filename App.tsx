@@ -75,6 +75,15 @@ const MainApp: React.FC = () => {
     return () => window.removeEventListener('hashchange', skipSplashForSos);
   }, []);
 
+  React.useEffect(() => {
+    const skipSosSplash = () => {
+      if (window.location.hash.startsWith('#/sos-device')) setShowStartupSplash(false);
+    };
+    window.addEventListener('hashchange', skipSosSplash);
+    skipSosSplash();
+    return () => window.removeEventListener('hashchange', skipSosSplash);
+  }, []);
+
   if (isLoading) {
     return <LoadingScreen />;
   }
