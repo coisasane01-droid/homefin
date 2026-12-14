@@ -83,6 +83,59 @@ export default async function handler(req,res){
    return res.status(200).send(html);
  }
  const b=req.body||{};
+ if(typeof b.action==='string'&&b.action.startsWith('sos-independent-')){
+ res.setHeader('Cache-Control','no-store');
+ const hash=v=>createHash('sha256').update(v).digest('hex');
+ const store=async(table,q={},method='GET',body)=>{
+ const response=await fetch(url+'/rest/v1/'+table+'?'+new URLSearchParams(q),{method,headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=representation'},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw Error('Independent SOS storage');
+ return response.status===204?[]:await response.json();
+ };
+ try{
+ if(b.action.startsWith('sos-independent-admin-')){
+ if(!verifyAdminSession(req))return send(401,{error:'Sessão administrativa inválida.'});
+ const fields='id,display_name,enabled,premium_until,created_at';
+ if(b.action==='sos-independent-admin-list'){
+ const accounts=await store('homefin_sos_accounts',{select:fields,order:'created_at.desc',limit:'100'});
+ return send(200,{success:true,accounts});
+ }
+ if(b.action==='sos-independent-admin-create'){
+ const name=str(b.name,120);
+ if(!name||b.confirmed!==true)return send(400,{error:'Confirme o cadastro.'});
+ const [account]=await store('homefin_sos_accounts',{select:fields},'POST',{display_name:name});
+ return send(200,{success:true,account});
+ }
+ if(!uuidOk(b.accountId))return send(400,{error:'Usuário inválido.'});
+ const scope={id:'eq.'+b.accountId};
+ if(b.action==='sos-independent-admin-issue'){
+ const [account]=await store('homefin_sos_accounts',{...scope,enabled:'eq.true',select:'id',limit:'1'});
+ if(!account||b.confirmed!==true)return send(400,{error:'Confirme um usuário ativo.'});
+ const code=randomBytes(16).toString('hex'),expiresAt=new Date(Date.now()+900000).toISOString();
+ await store('homefin_sos_account_codes',{},'POST',{account_id:account.id,code_hash:hash(code),expires_at:expiresAt});
+ return send(200,{success:true,code,expiresAt});
+ }
+ if(b.action==='sos-independent-admin-devices'){
+ const devices=await store('homefin_sos_account_devices',{account_id:'eq.'+b.accountId,select:'id,name,created_at,revoked_at',order:'created_at.desc',limit:'100'});
+ return send(200,{success:true,devices});
+ }
+ if(b.action==='sos-independent-admin-revoke'){
+ if(!uuidOk(b.deviceId)||b.confirmed!==true)return send(400,{error:'Confirme a revogação.'});
+ const rows=await store('homefin_sos_account_devices',{id:'eq.'+b.deviceId,account_id:'eq.'+b.accountId,revoked_at:'is.null',select:'id'},'PATCH',{revoked_at:new Date().toISOString()});
+ return rows.length?send(200,{success:true}):send(404,{error:'Aparelho não encontrado.'});
+ }
+ }
+ if(b.action==='sos-independent-activate'){
+ const code=str(b.code,64).toLowerCase(),name=str(b.deviceName,120);
+ if(!/^[a-f0-9]{32}$/.test(code)||!name||b.consent!==true)return send(400,{error:'Informe o código, nome do aparelho e autorização.'});
+ const secret=randomBytes(32).toString('hex');
+ const [device]=await store('rpc/homefin_activate_independent_sos',{},'POST',{p_code_hash:hash(code),p_secret_hash:hash(secret),p_name:name});
+ if(!device)return send(401,{error:'Código inválido, utilizado ou expirado.'});
+ return send(200,{success:true,deviceId:device.device_id,accountId:device.account_id,deviceName:device.device_name,secret});
+ }
+ return send(400,{error:'Operação SOS independente inválida.'});
+ }catch{return send(503,{error:'Serviço SOS independente indisponível.'});}
+ }
+
  if(['sos-admin-device-list','sos-admin-device-revoke'].includes(b.action)){
  if(!await verifyAdminSession(req))return send(401,{error:'Sessão administrativa inválida.'});
  const familyId=str(b.familyId,100);
