@@ -169,7 +169,17 @@ export default async function handler(req,res){
  const rows=await store('homefin_sos_account_contacts',{invite_hash:'eq.'+hash(token),invite_expires_at:'gt.'+new Date().toISOString(),verified_at:'is.null',select:'id'},'PATCH',{verified_at:new Date().toISOString(),invite_hash:null,invite_expires_at:null});
  return rows.length?send(200,{success:true}):send(404,{error:'Convite inválido, expirado ou utilizado.'});
  }
- if(['sos-independent-test-status','sos-independent-test-event'].includes(b.action)){
+ if(b.action==='sos-independent-test-public'){
+ const token=str(b.token,64);
+ if(!/^[a-f0-9]{64}$/.test(token))return send(404,{error:'Link indisponível.'});
+ const [event]=await store('homefin_sos_test_events',{tracking_hash:'eq.'+hash(token),tracking_expires_at:'gt.'+new Date().toISOString(),ended_at:'is.null',select:'account_id,device_id,created_at,latitude,longitude,accuracy,tracking_expires_at',limit:'1'});
+ if(!event)return send(404,{error:'Link expirado ou encerrado.'});
+ const [device]=await store('homefin_sos_account_devices',{id:'eq.'+event.device_id,revoked_at:'is.null',select:'id'});
+ const [account]=await store('homefin_sos_accounts',{id:'eq.'+event.account_id,enabled:'eq.true',select:'id'});
+ if(!device||!account)return send(404,{error:'Link indisponível.'});
+ return send(200,{success:true,event:{created_at:event.created_at,latitude:event.latitude,longitude:event.longitude,accuracy:event.accuracy,expires_at:event.tracking_expires_at}});
+ }
+ if(['sos-independent-test-status','sos-independent-test-event','sos-independent-test-link','sos-independent-test-end'].includes(b.action)){
  const secret=str(b.secret,64),deviceId=str(b.deviceId,36);
  if(!uuidOk(deviceId)||!/^[a-f0-9]{64}$/.test(secret))return send(401,{error:'Ativação inválida.'});
  const [device]=await store('homefin_sos_account_devices',{id:'eq.'+deviceId,secret_hash:'eq.'+hash(secret),revoked_at:'is.null',select:'id,account_id',limit:'1'});
@@ -178,6 +188,14 @@ export default async function handler(req,res){
  if(!account)return send(403,{error:'Conta desativada.'});
  const contacts=await store('homefin_sos_account_contacts',{account_id:'eq.'+account.id,verified_at:'not.is.null',select:'id'});
  const q={account_id:'eq.'+account.id,device_id:'eq.'+device.id,select:'id,created_at,authorized_count,accuracy',order:'created_at.desc',limit:'20'};
+ if(['sos-independent-test-link','sos-independent-test-end'].includes(b.action)){
+ if(!uuidOk(b.eventId)||b.confirmed!==true)return send(400,{error:'Confirme a operação.'});
+ const token=randomBytes(32).toString('hex');
+ const ending=b.action==='sos-independent-test-end';
+ const rows=await store('homefin_sos_test_events',{id:'eq.'+b.eventId,device_id:'eq.'+device.id,account_id:'eq.'+account.id,ended_at:'is.null',select:'id'},'PATCH',ending?{ended_at:new Date().toISOString(),tracking_hash:null}:{tracking_hash:hash(token),tracking_expires_at:new Date(Date.now()+3600000).toISOString()});
+ if(!rows.length)return send(404,{error:'Simulação indisponível.'});
+ return send(200,ending?{success:true}:{success:true,token});
+ }
  if(b.action==='sos-independent-test-status')return send(200,{success:true,authorizedCount:contacts.length,events:await store('homefin_sos_test_events',q)});
  if(b.confirmed!==true||!uuidOk(b.requestId))return send(400,{error:'Confirme a simulação.'});
  const [existing]=await store('homefin_sos_test_events',{...q,request_id:'eq.'+b.requestId,limit:'1'});
