@@ -8,7 +8,11 @@ const ALLOWED_ORIGINS = new Set([
 export function handleCors(req, res) {
   const origin = req.headers?.origin;
 
-  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+  const previewOrigin = process.env.VERCEL_ENV === 'preview' &&
+    [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+      .filter(Boolean).some(host => origin === 'https://' + host);
+
+  if (origin && !ALLOWED_ORIGINS.has(origin) && !previewOrigin) {
     res.setHeader('Vary', 'Origin');
     res.status(403).json({ error: 'Origem não autorizada.' });
     return true;
