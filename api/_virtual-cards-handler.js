@@ -169,7 +169,7 @@ export default async function handler(req,res){
  const rows=await store('homefin_sos_account_contacts',{invite_hash:'eq.'+hash(token),invite_expires_at:'gt.'+new Date().toISOString(),verified_at:'is.null',select:'id'},'PATCH',{verified_at:new Date().toISOString(),invite_hash:null,invite_expires_at:null});
  return rows.length?send(200,{success:true}):send(404,{error:'Convite inválido, expirado ou utilizado.'});
  }
- if(b.action==='sos-trip-public'){
+ if(b.action==='sos-independent-trip-public'){
  const token=str(b.token,64);
  if(!/^[a-f0-9]{64}$/.test(token))return send(404,{error:'Link indisponível.'});
  const [trip]=await store('homefin_sos_trips',{token_hash:'eq.'+hash(token),expires_at:'gt.'+new Date().toISOString(),ended_at:'is.null',select:'id,account_id,device_id,latitude,longitude,accuracy,heading,speed,updated_at',limit:'1'});
@@ -180,7 +180,7 @@ export default async function handler(req,res){
  const {id,account_id,device_id,...position}=trip;
  return send(200,{success:true,position});
  }
- if(['sos-trip-start','sos-trip-update','sos-trip-end'].includes(b.action)){
+ if(['sos-independent-trip-start','sos-independent-trip-update','sos-independent-trip-end'].includes(b.action)){
  const secret=str(b.secret,64),deviceId=str(b.deviceId,36);
  if(!uuidOk(deviceId)||!/^[a-f0-9]{64}$/.test(secret))return send(401,{error:'Ativação inválida.'});
  const [device]=await store('homefin_sos_account_devices',{id:'eq.'+deviceId,secret_hash:'eq.'+hash(secret),revoked_at:'is.null',select:'id,account_id',limit:'1'});
@@ -189,7 +189,7 @@ export default async function handler(req,res){
  if(!account)return send(403,{error:'Conta desativada.'});
  const now=new Date().toISOString();
  const scope={device_id:'eq.'+device.id,account_id:'eq.'+account.id,ended_at:'is.null'};
- if(b.action==='sos-trip-start'){
+ if(b.action==='sos-independent-trip-start'){
  if(b.confirmed!==true)return send(400,{error:'Confirme o compartilhamento.'});
  const token=randomBytes(32).toString('hex');
  await store('homefin_sos_trips',scope,'PATCH',{ended_at:now});
@@ -198,7 +198,7 @@ export default async function handler(req,res){
  }
  if(!uuidOk(b.tripId))return send(400,{error:'Viagem inválida.'});
  const q={...scope,id:'eq.'+b.tripId,select:'id'};
- if(b.action==='sos-trip-end'){
+ if(b.action==='sos-independent-trip-end'){
  await store('homefin_sos_trips',q,'PATCH',{ended_at:now,latitude:null,longitude:null,accuracy:null,heading:null,speed:null});
  return send(200,{success:true});
  }
