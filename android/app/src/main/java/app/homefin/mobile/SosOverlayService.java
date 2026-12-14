@@ -22,9 +22,9 @@ public class SosOverlayService extends Service {
   startForeground(701,nb.setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle("HomeFin SOS ativo").setContentText("Botão flutuante disponível").setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Desativar",stop).build());
   if(button!=null)return START_NOT_STICKY;
   wm=(WindowManager)getSystemService(WINDOW_SERVICE);
-  button=new TextView(this);button.setText("SOS");button.setTextColor(Color.WHITE);button.setTextSize(18);button.setGravity(Gravity.CENTER);button.setTypeface(null,1);button.setContentDescription("Abrir SOS familiar");
-  GradientDrawable bg=new GradientDrawable();bg.setColor(0xffb91c1c);bg.setShape(GradientDrawable.OVAL);bg.setStroke(3,Color.WHITE);button.setBackground(bg);
-  int size=(int)(58*getResources().getDisplayMetrics().density);
+  button=new TextView(this);button.setText("");button.setTextColor(Color.WHITE);button.setTextSize(18);button.setGravity(Gravity.CENTER);button.setTypeface(null,1);button.setContentDescription("Abrir proteção pessoal");
+  GradientDrawable bg=new GradientDrawable();bg.setColor(0xffb91c1c);bg.setShape(GradientDrawable.OVAL);button.setBackground(bg);
+  int size=(int)(44*getResources().getDisplayMetrics().density);
   WindowManager.LayoutParams p=new WindowManager.LayoutParams(size,size,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
   p.gravity=Gravity.TOP|Gravity.LEFT;p.x=getResources().getDisplayMetrics().widthPixels-size;p.y=300;
   button.setOnTouchListener(new View.OnTouchListener(){float x,y;int px,py;boolean moved;public boolean onTouch(View v,android.view.MotionEvent e){switch(e.getAction()){case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();px=p.x;py=p.y;moved=false;return true;case MotionEvent.ACTION_MOVE:float dx=e.getRawX()-x,dy=e.getRawY()-y;if(Math.abs(dx)+Math.abs(dy)>12)moved=true;if(moved){p.x=Math.max(0,Math.min(getResources().getDisplayMetrics().widthPixels-size,px+(int)dx));p.y=Math.max(0,Math.min(getResources().getDisplayMetrics().heightPixels-size,py+(int)dy));wm.updateViewLayout(button,p);}return true;case MotionEvent.ACTION_UP:if(!moved){Intent launch=new Intent(SosOverlayService.this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("homefin_sos",true);startActivity(launch);}return true;default:return false;}}});
