@@ -128,9 +128,16 @@ export default async function handler(req,res){
  const [contact]=await store('homefin_sos_account_contacts',{select:'id,name,phone,verified_at'},'POST',{account_id:b.accountId,name,phone});
  return send(200,{success:true,contact});
  }
+ if(b.action==='sos-independent-admin-contact-invite'){
+ if(!uuidOk(b.contactId)||b.confirmed!==true)return send(400,{error:'Confirme o convite.'});
+ const token=randomBytes(32).toString('hex'),expiresAt=new Date(Date.now()+86400000).toISOString();
+ const rows=await store('homefin_sos_account_contacts',{account_id:'eq.'+b.accountId,id:'eq.'+b.contactId,verified_at:'is.null',select:'id'},'PATCH',{invite_hash:hash(token),invite_expires_at:expiresAt});
+ if(!rows.length)return send(404,{error:'Contato pendente não encontrado.'});
+ return send(200,{success:true,token,expiresAt});
+ }
  if(b.action==='sos-independent-admin-contact-revoke'){
  if(!uuidOk(b.contactId)||b.confirmed!==true)return send(400,{error:'Confirme a revogação da autorização.'});
- const rows=await store('homefin_sos_account_contacts',{account_id:'eq.'+b.accountId,id:'eq.'+b.contactId,select:'id'},'PATCH',{verified_at:null});
+ const rows=await store('homefin_sos_account_contacts',{account_id:'eq.'+b.accountId,id:'eq.'+b.contactId,select:'id'},'PATCH',{verified_at:null,invite_hash:null,invite_expires_at:null});
  return rows.length?send(200,{success:true}):send(404,{error:'Contato não encontrado.'});
  }
  if(b.action==='sos-independent-admin-contact-remove'){
@@ -155,6 +162,12 @@ export default async function handler(req,res){
  const rows=await store('homefin_sos_account_devices',{id:'eq.'+b.deviceId,account_id:'eq.'+b.accountId,revoked_at:'is.null',select:'id'},'PATCH',{revoked_at:new Date().toISOString()});
  return rows.length?send(200,{success:true}):send(404,{error:'Aparelho não encontrado.'});
  }
+ }
+ if(b.action==='sos-independent-contact-accept'){
+ const token=str(b.token,64);
+ if(!/^[a-f0-9]{64}$/.test(token)||b.consent!==true)return send(400,{error:'Convite ou autorização inválida.'});
+ const rows=await store('homefin_sos_account_contacts',{invite_hash:'eq.'+hash(token),invite_expires_at:'gt.'+new Date().toISOString(),verified_at:'is.null',select:'id'},'PATCH',{verified_at:new Date().toISOString(),invite_hash:null,invite_expires_at:null});
+ return rows.length?send(200,{success:true}):send(404,{error:'Convite inválido, expirado ou utilizado.'});
  }
  if(b.action==='sos-independent-activate'){
  const code=str(b.code,64).toLowerCase(),name=str(b.deviceName,120);
