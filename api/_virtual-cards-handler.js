@@ -100,7 +100,7 @@ export default async function handler(req,res){
  const sid=process.env.TWILIO_ACCOUNT_SID,token=process.env.TWILIO_AUTH_TOKEN,from=process.env.TWILIO_SMS_FROM,to=process.env.TWILIO_SMS_TEST_TO;
  if(process.env.HOMEFIN_SMS_TEST_ENABLED!=='true'||!/^AC[a-f0-9]{32}$/i.test(sid||'')||!token||!/^\+[1-9]\d{7,14}$/.test(from||'')||!/^\+[1-9]\d{7,14}$/.test(to||''))return send(503,{error:'Teste SMS desativado ou configuração incompleta.'});
  const response=await fetch('https://api.twilio.com/2010-04-01/Accounts/'+sid+'/Messages.json',{method:'POST',headers:{Authorization:'Basic '+Buffer.from(sid+':'+token).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({From:from,To:to,Body:'HomeFin SOS: mensagem de TESTE. Nenhuma emergência foi acionada.'}),signal:AbortSignal.timeout(8000)});
- if(!response.ok)return send(502,{error:'Twilio não aceitou o SMS de teste.'});
+ if(!response.ok){const detail=await response.json().catch(()=>({}));const code=Number(detail.code);return send(502,{error:'Twilio recusou o SMS (HTTP '+response.status+(Number.isInteger(code)&&code>0?', código '+code:'')+'). Consulte o código no Twilio.'});}
  const result=await response.json();
  return send(200,{success:true,status:result.status,messageSid:result.sid});
  }
