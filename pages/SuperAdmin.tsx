@@ -1,3 +1,4 @@
+import IndependentSosAdmin from '../components/IndependentSosAdmin';
 import { homefinApiUrl } from '../services/nativeApi';
 import { showNotification } from '../services/utils/notifications';
 import React, { useState, useEffect, useRef } from 'react';
@@ -1118,6 +1119,7 @@ const SuperAdmin: React.FC = () => {
                 </p>
               )}
             </section>
+            <IndependentSosAdmin />
             <section className="my-4 rounded-xl border border-red-300 bg-red-50 p-4 text-red-900">
               <h3 className="font-bold text-lg">Autorizar aparelho SOS</h3>
               <p className="text-sm my-2">Use a família selecionada acima. Esta autorização não altera o PIN e não concede acesso financeiro.</p>
