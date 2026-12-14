@@ -169,6 +169,25 @@ export default async function handler(req,res){
  const rows=await store('homefin_sos_account_contacts',{invite_hash:'eq.'+hash(token),invite_expires_at:'gt.'+new Date().toISOString(),verified_at:'is.null',select:'id'},'PATCH',{verified_at:new Date().toISOString(),invite_hash:null,invite_expires_at:null});
  return rows.length?send(200,{success:true}):send(404,{error:'Convite inválido, expirado ou utilizado.'});
  }
+ if(['sos-independent-test-status','sos-independent-test-event'].includes(b.action)){
+ const secret=str(b.secret,64),deviceId=str(b.deviceId,36);
+ if(!uuidOk(deviceId)||!/^[a-f0-9]{64}$/.test(secret))return send(401,{error:'Ativação inválida.'});
+ const [device]=await store('homefin_sos_account_devices',{id:'eq.'+deviceId,secret_hash:'eq.'+hash(secret),revoked_at:'is.null',select:'id,account_id',limit:'1'});
+ if(!device)return send(401,{error:'Aparelho não autorizado.'});
+ const [account]=await store('homefin_sos_accounts',{id:'eq.'+device.account_id,enabled:'eq.true',select:'id',limit:'1'});
+ if(!account)return send(403,{error:'Conta desativada.'});
+ const contacts=await store('homefin_sos_account_contacts',{account_id:'eq.'+account.id,verified_at:'not.is.null',select:'id'});
+ const q={account_id:'eq.'+account.id,device_id:'eq.'+device.id,select:'id,created_at,authorized_count,accuracy',order:'created_at.desc',limit:'20'};
+ if(b.action==='sos-independent-test-status')return send(200,{success:true,authorizedCount:contacts.length,events:await store('homefin_sos_test_events',q)});
+ if(b.confirmed!==true||!uuidOk(b.requestId))return send(400,{error:'Confirme a simulação.'});
+ const [existing]=await store('homefin_sos_test_events',{...q,request_id:'eq.'+b.requestId,limit:'1'});
+ if(existing)return send(200,{success:true,event:existing});
+ const [recent]=await store('homefin_sos_test_events',{...q,created_at:'gt.'+new Date(Date.now()-10000).toISOString(),limit:'1'});
+ if(recent)return send(429,{error:'Aguarde 10 segundos entre simulações.'});
+ const p=b.location;const valid=p&&Number.isFinite(p.latitude)&&Math.abs(p.latitude)<=90&&Number.isFinite(p.longitude)&&Math.abs(p.longitude)<=180&&Number.isFinite(p.accuracy)&&p.accuracy>=0;
+ const [event]=await store('homefin_sos_test_events',{select:'id,created_at,authorized_count,accuracy'},'POST',{account_id:account.id,device_id:device.id,request_id:b.requestId,latitude:valid?p.latitude:null,longitude:valid?p.longitude:null,accuracy:valid?p.accuracy:null,authorized_count:contacts.length});
+ return send(200,{success:true,event});
+ }
  if(b.action==='sos-independent-activate'){
  const code=str(b.code,64).toLowerCase(),name=str(b.deviceName,120);
  if(!/^[a-f0-9]{32}$/.test(code)||!name||b.consent!==true)return send(400,{error:'Informe o código, nome do aparelho e autorização.'});
