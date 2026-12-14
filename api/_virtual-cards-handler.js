@@ -128,6 +128,11 @@ export default async function handler(req,res){
  const [contact]=await store('homefin_sos_account_contacts',{select:'id,name,phone,verified_at'},'POST',{account_id:b.accountId,name,phone});
  return send(200,{success:true,contact});
  }
+ if(b.action==='sos-independent-admin-contact-revoke'){
+ if(!uuidOk(b.contactId)||b.confirmed!==true)return send(400,{error:'Confirme a revogação da autorização.'});
+ const rows=await store('homefin_sos_account_contacts',{account_id:'eq.'+b.accountId,id:'eq.'+b.contactId,select:'id'},'PATCH',{verified_at:null});
+ return rows.length?send(200,{success:true}):send(404,{error:'Contato não encontrado.'});
+ }
  if(b.action==='sos-independent-admin-contact-remove'){
  if(!uuidOk(b.contactId)||b.confirmed!==true)return send(400,{error:'Confirme a remoção.'});
  await store('homefin_sos_account_contacts',{account_id:'eq.'+b.accountId,id:'eq.'+b.contactId},'DELETE');
