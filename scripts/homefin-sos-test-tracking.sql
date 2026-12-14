@@ -1,0 +1,2 @@
+alter table public.homefin_sos_test_events add column if not exists tracking_hash text unique, add column if not exists tracking_expires_at timestamptz, add column if not exists ended_at timestamptz;
+grant update on public.homefin_sos_test_events to service_role;
