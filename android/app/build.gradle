@@ -16,6 +16,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    flavorDimensions "edition"
+    productFlavors {
+        residential {
+            dimension "edition"
+        }
+        sos {
+            dimension "edition"
+            applicationIdSuffix ".sos"
+            versionNameSuffix "-sos-test"
+            resValue "string", "edition_name", "HomeFin SOS"
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
