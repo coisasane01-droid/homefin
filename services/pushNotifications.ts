@@ -1,3 +1,4 @@
+import { isAndroidPush, registerAndroidPush, removeAndroidPush } from './nativePush';
 import { homefinApiUrl } from './nativeApi';
 import { getFamilySessionToken } from './familyAuth';
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY;
@@ -81,7 +82,8 @@ export async function subscribeToPush(
   familyId: string,
   userType: PushUserType,
   adminToken?: string
-): Promise<PushSubscription> {
+): Promise<PushSubscription | void> {
+  if (userType === 'family' && isAndroidPush()) return registerAndroidPush(familyId);
   if (!familyId || (userType === 'family' && familyId === 'v1')) {
     throw new Error('Identificação familiar inválida para notificações.');
   }
@@ -163,6 +165,7 @@ export async function unsubscribeFromPush(
   userType: PushUserType,
   adminToken?: string
 ): Promise<void> {
+  if (userType === 'family' && isAndroidPush()) return removeAndroidPush(familyId);
   if (!familyId || (userType === 'family' && familyId === 'v1')) {
     throw new Error('Identificação familiar inválida para notificações.');
   }
