@@ -115,7 +115,25 @@ export default async function handler(req,res){
  return send(200,{success:true,account});
  }
  if(!uuidOk(b.accountId))return send(400,{error:'Usuário inválido.'});
- const scope={id:'eq.'+b.accountId};
+ const scope={id:'eq.'+b.accountId}; 
+ if(b.action==='sos-independent-admin-contacts'){
+ const contacts=await store('homefin_sos_account_contacts',{account_id:'eq.'+b.accountId,select:'id,name,phone,verified_at',order:'created_at.asc',limit:'100'});
+ return send(200,{success:true,contacts});
+ }
+ if(b.action==='sos-independent-admin-contact-add'){
+ const name=str(b.name,120),phone=str(b.phone,16);
+ if(!name||!/^\+[1-9]\d{7,14}$/.test(phone)||b.confirmed!==true)return send(400,{error:'Informe nome, telefone internacional e confirme o cadastro.'});
+ const [account]=await store('homefin_sos_accounts',{...scope,enabled:'eq.true',select:'id',limit:'1'});
+ if(!account)return send(404,{error:'Usuário ativo não encontrado.'});
+ const [contact]=await store('homefin_sos_account_contacts',{select:'id,name,phone,verified_at'},'POST',{account_id:b.accountId,name,phone});
+ return send(200,{success:true,contact});
+ }
+ if(b.action==='sos-independent-admin-contact-remove'){
+ if(!uuidOk(b.contactId)||b.confirmed!==true)return send(400,{error:'Confirme a remoção.'});
+ await store('homefin_sos_account_contacts',{account_id:'eq.'+b.accountId,id:'eq.'+b.contactId},'DELETE');
+ return send(200,{success:true});
+ }
+
  if(b.action==='sos-independent-admin-issue'){
  const [account]=await store('homefin_sos_accounts',{...scope,enabled:'eq.true',select:'id',limit:'1'});
  if(!account||b.confirmed!==true)return send(400,{error:'Confirme um usuário ativo.'});
