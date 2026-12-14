@@ -38,7 +38,7 @@ import StartupSplash from './components/StartupSplash';
 
 const MainApp: React.FC = () => {
   const [isLoading, setIsLoading] = React.useState(true);
-  const [showStartupSplash, setShowStartupSplash] = React.useState(true);
+  const [showStartupSplash, setShowStartupSplash] = React.useState(!window.location.hash.startsWith('#/sos-device'));
 
  React.useEffect(() => {
   const familyId = localStorage.getItem('homefin_current_family_id');
@@ -72,7 +72,7 @@ const MainApp: React.FC = () => {
     return <LoadingScreen />;
   }
 
-  if (showStartupSplash) {
+  if (showStartupSplash && !window.location.hash.startsWith('#/sos-device')) {
     return <StartupSplash onComplete={() => setShowStartupSplash(false)} />;
   }
 
