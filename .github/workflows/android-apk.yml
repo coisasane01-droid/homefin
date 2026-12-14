@@ -54,3 +54,5 @@ jobs:
 # Build revision: native trip location integration
 
 # Rebuild: server-confirmed trip arrival and bounded GPS updates
+
+# Rebuild: standalone SOS enrollment, secure storage and Firebase emergency notifications
