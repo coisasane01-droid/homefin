@@ -172,17 +172,21 @@ export default async function handler(req,res){
  if(b.action==='sos-independent-trip-public'){
  const token=str(b.token,64);
  if(!/^[a-f0-9]{64}$/.test(token))return send(404,{error:'Link indisponível.'});
- const [trip]=await store('homefin_sos_trips',{token_hash:'eq.'+hash(token),expires_at:'gt.'+new Date().toISOString(),ended_at:'is.null',select:'*',limit:'1'});
+ const [trip]=await store('homefin_sos_trips',{token_hash:'eq.'+hash(token),expires_at:'gt.'+new Date().toISOString(),select:'*',limit:'1'});
  if(!trip)return send(404,{error:'Viagem encerrada ou expirada.'});
  const [device]=await store('homefin_sos_account_devices',{id:'eq.'+trip.device_id,revoked_at:'is.null',select:'id',limit:'1'});
  const [account]=await store('homefin_sos_accounts',{id:'eq.'+trip.account_id,enabled:'eq.true',select:'id',limit:'1'});
  if(!device||!account)return send(404,{error:'Link indisponível.'});
+ if(trip.ended_at){
+   if(trip.arrived_at)return send(200,{success:true,state:'arrived',arrived_at:trip.arrived_at});
+   return send(404,{error:'Viagem encerrada ou expirada.'});
+ }
  // Explicit public allowlist: never expose token hashes or account/device IDs.
  const position={latitude:trip.latitude,longitude:trip.longitude,accuracy:trip.accuracy,heading:trip.heading,speed:trip.speed,updated_at:trip.updated_at,created_at:trip.created_at,expires_at:trip.expires_at};
  const route=Array.isArray(trip.route_points)?trip.route_points.slice(0,1000):null;
  return send(200,{success:true,position,route,distance_m:Number.isFinite(trip.distance_m)?trip.distance_m:null});
  }
- if(['sos-independent-trip-start','sos-independent-trip-update','sos-independent-trip-end'].includes(b.action)){
+ if(['sos-independent-trip-start','sos-independent-trip-update','sos-independent-trip-end','sos-independent-trip-state'].includes(b.action)){
  const secret=str(b.secret,64),deviceId=str(b.deviceId,36);
  if(!uuidOk(deviceId)||!/^[a-f0-9]{64}$/.test(secret))return send(401,{error:'Ativação inválida.'});
  const [device]=await store('homefin_sos_account_devices',{id:'eq.'+deviceId,secret_hash:'eq.'+hash(secret),revoked_at:'is.null',select:'id,account_id',limit:'1'});
@@ -193,12 +197,21 @@ export default async function handler(req,res){
  const scope={device_id:'eq.'+device.id,account_id:'eq.'+account.id,ended_at:'is.null'};
  if(b.action==='sos-independent-trip-start'){
  if(b.confirmed!==true)return send(400,{error:'Confirme o compartilhamento.'});
- const token=randomBytes(32).toString('hex');
+ const dest=b.destination;
+ if(dest!=null&&(!Number.isFinite(dest.latitude)||Math.abs(dest.latitude)>90||!Number.isFinite(dest.longitude)||Math.abs(dest.longitude)>180))return send(400,{error:'Destino inválido.'});
+ if(dest!=null){try{await store('homefin_sos_trips',{select:'destination_lat,destination_lng',limit:'0'});}catch{return send(503,{error:'Chegada automática ainda indisponível no servidor.'});}}
+ const token=randomBytes(32).toString('hex'),expiresAt=new Date(Date.now()+4*3600000).toISOString();
  await store('homefin_sos_trips',scope,'PATCH',{ended_at:now});
- const [trip]=await store('homefin_sos_trips',{select:'id'},'POST',{device_id:device.id,account_id:account.id,token_hash:hash(token),expires_at:new Date(Date.now()+4*3600000).toISOString()});
- return send(200,{success:true,id:trip.id,token});
+ const [trip]=await store('homefin_sos_trips',{select:'id'},'POST',{device_id:device.id,account_id:account.id,token_hash:hash(token),expires_at:expiresAt,...(dest!=null?{destination_lat:dest.latitude,destination_lng:dest.longitude}:{})});
+ return send(200,{success:true,id:trip.id,token,expiresAt});
  }
  if(!uuidOk(b.tripId))return send(400,{error:'Viagem inválida.'});
+ if(b.action==='sos-independent-trip-state'){
+ const [trip]=await store('homefin_sos_trips',{id:'eq.'+b.tripId,device_id:'eq.'+device.id,account_id:'eq.'+account.id,select:'*',limit:'1'});
+ if(!trip)return send(404,{error:'Viagem indisponível.'});
+ const state=Date.parse(trip.expires_at)<=Date.now()?'expired':trip.arrived_at?'arrived':trip.ended_at?'ended':'active';
+ return send(200,{success:true,state,arrived_at:state==='arrived'?trip.arrived_at:null,arrivalPending:state==='active'&&!!trip.arrival_candidate_at});
+ }
  const q={...scope,id:'eq.'+b.tripId,select:'id'};
  if(b.action==='sos-independent-trip-end'){
  await store('homefin_sos_trips',q,'PATCH',{ended_at:now,latitude:null,longitude:null,accuracy:null,heading:null,speed:null});
@@ -206,9 +219,9 @@ export default async function handler(req,res){
  }
  const p=b.location;
  if(!p||!Number.isFinite(p.latitude)||Math.abs(p.latitude)>90||!Number.isFinite(p.longitude)||Math.abs(p.longitude)>180||!Number.isFinite(p.accuracy)||p.accuracy<0||p.accuracy>1000)return send(400,{error:'GPS indisponível ou impreciso.'});
- const rows=await store('homefin_sos_trips',{...q,expires_at:'gt.'+now},'PATCH',{latitude:p.latitude,longitude:p.longitude,accuracy:p.accuracy,heading:Number.isFinite(p.heading)&&p.heading>=0&&p.heading<360?p.heading:null,speed:Number.isFinite(p.speed)&&p.speed>=0?p.speed:null,updated_at:now});
+ const rows=await store('homefin_sos_trips',{...q,select:'*',expires_at:'gt.'+now},'PATCH',{latitude:p.latitude,longitude:p.longitude,accuracy:p.accuracy,heading:Number.isFinite(p.heading)&&p.heading>=0&&p.heading<360?p.heading:null,speed:Number.isFinite(p.speed)&&p.speed>=0?p.speed:null,updated_at:now});
  if(!rows.length)return send(404,{error:'Viagem encerrada ou expirada.'});
- return send(200,{success:true});
+ return send(200,{success:true,arrived:!!rows[0].arrived_at,arrivalPending:!!rows[0].arrival_candidate_at});
  }
  if(b.action==='sos-independent-test-public'){
  const token=str(b.token,64);
