@@ -126,6 +126,12 @@ async function refresh(){
     if(!r.ok)throw Error('Conexão indisponível');
     const d=await r.json();
     if(closed)return;
+    if(d.success&&d.state==='arrived'){
+      const time=Date.parse(d.arrived_at);
+      close('Chegada ao destino detectada pelo GPS'+(Number.isFinite(time)?' às '+new Date(time).toLocaleTimeString('pt-BR'):'')+'. Compartilhamento encerrado.');
+      $('disclaimer').textContent='Chegada estimada. Não confirma que a pessoa está em segurança.';
+      return;
+    }
     if(!d.success||!d.position)throw Error('Resposta indisponível');
     failed=false;latest={position:d.position,route:Array.isArray(d.route)?d.route:null,distance_m:d.distance_m};
     updateStatus();
