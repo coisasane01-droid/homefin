@@ -1,0 +1,40 @@
+name: HomeFin SOS Android test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/sos-sms-test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Apply SOS launcher artwork
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          src = Path('public/sos-independente/sos-icon-192.png')
+          dst = Path('android/app/src/sos/res/mipmap-xxxhdpi')
+          dst.mkdir(parents=True, exist_ok=True)
+          for name in ['ic_launcher.png', 'ic_launcher_round.png']:
+              shutil.copyfile(src, dst / name)
+          PY
+      - run: bash gradlew assembleSosDebug
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HomeFin-SOS-test
+          path: android/app/build/outputs/apk/sos/debug/*.apk
+          if-no-files-found: error
