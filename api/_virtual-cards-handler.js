@@ -172,13 +172,15 @@ export default async function handler(req,res){
  if(b.action==='sos-independent-trip-public'){
  const token=str(b.token,64);
  if(!/^[a-f0-9]{64}$/.test(token))return send(404,{error:'Link indisponível.'});
- const [trip]=await store('homefin_sos_trips',{token_hash:'eq.'+hash(token),expires_at:'gt.'+new Date().toISOString(),ended_at:'is.null',select:'id,account_id,device_id,latitude,longitude,accuracy,heading,speed,updated_at',limit:'1'});
+ const [trip]=await store('homefin_sos_trips',{token_hash:'eq.'+hash(token),expires_at:'gt.'+new Date().toISOString(),ended_at:'is.null',select:'*',limit:'1'});
  if(!trip)return send(404,{error:'Viagem encerrada ou expirada.'});
  const [device]=await store('homefin_sos_account_devices',{id:'eq.'+trip.device_id,revoked_at:'is.null',select:'id',limit:'1'});
  const [account]=await store('homefin_sos_accounts',{id:'eq.'+trip.account_id,enabled:'eq.true',select:'id',limit:'1'});
  if(!device||!account)return send(404,{error:'Link indisponível.'});
- const {id,account_id,device_id,...position}=trip;
- return send(200,{success:true,position});
+ // Explicit public allowlist: never expose token hashes or account/device IDs.
+ const position={latitude:trip.latitude,longitude:trip.longitude,accuracy:trip.accuracy,heading:trip.heading,speed:trip.speed,updated_at:trip.updated_at,created_at:trip.created_at,expires_at:trip.expires_at};
+ const route=Array.isArray(trip.route_points)?trip.route_points.slice(0,1000):null;
+ return send(200,{success:true,position,route,distance_m:Number.isFinite(trip.distance_m)?trip.distance_m:null});
  }
  if(['sos-independent-trip-start','sos-independent-trip-update','sos-independent-trip-end'].includes(b.action)){
  const secret=str(b.secret,64),deviceId=str(b.deviceId,36);
