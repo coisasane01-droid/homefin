@@ -1,6 +1,11 @@
 name: HomeFin SOS Android test
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/sos-sms-test]
+    paths: ['.github/workflows/sos-android-test.yml']
+permissions:
+  contents: read
 jobs:
   apk:
     runs-on: ubuntu-latest
