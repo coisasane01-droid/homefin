@@ -1,1 +1,149 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>HomeFin SOS — Viagem</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><style>body{margin:0;background:#071426;color:white;font:16px system-ui}main{max-width:700px;margin:auto;padding:18px;text-align:center}header img{width:85px;border-radius:20%}#map{height:48vh;min-height:260px;border-radius:16px;background:#142945}#map[hidden],a[hidden]{display:none}a{display:block;padding:14px;margin:10px 0;border:1px solid #3899ed;border-radius:12px;color:#a9ddff;text-decoration:none;background:#123456}.car{width:36px;height:36px;display:grid;place-items:center;transition:transform .6s}.car svg{filter:drop-shadow(0 2px 3px #0008)}#status{color:#ffd28a}small{color:#b9cde3}.car{width:38px;height:52px}.car svg{filter:drop-shadow(0 3px 3px #0007)}main>a{box-sizing:border-box}.leaflet-container a{display:inline;padding:0;margin:0;border:0;border-radius:0;background:transparent;text-decoration:none}.leaflet-bar a{display:block;background:#fff;color:#111;border-bottom:1px solid #ccc}.leaflet-control-attribution a{color:#0078a8}header{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}header img{width:48px}header h1{font-size:20px;margin:0}#map{height:56vh;min-height:260px}#status{font-size:14px;margin:10px 0}</style></head><body><main><header><img src="/sos-independente/sos-icon-192.png" alt="HomeFin SOS"><h1>Acompanhar viagem</h1></header><div id="map" hidden></div><p id="status" role="status">Carregando mapa automaticamente…</p><p>Compartilhamento preventivo • Não é um alerta de emergência.</p><p id="details"></p><a id="google" target="_blank" rel="noopener noreferrer" hidden>Dirigir até lá — Google Maps</a><a id="waze" target="_blank" rel="noopener noreferrer" hidden>Dirigir até lá — Waze</a><small>As rotas externas usam a última posição recebida. O caminho azul liga apenas posições recebidas nesta página, não representa necessariamente a estrada percorrida.</small></main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>const $=id=>document.getElementById(id),token=location.hash.slice(1);let map,marker,line,circle,last=null,busy=false,frame;const points=[];function hide(){ $('map').hidden=true;$('google').hidden=true;$('waze').hidden=true;$('details').textContent='';if(frame)cancelAnimationFrame(frame);if(map){map.remove();map=null;marker=null;line=null;circle=null;last=null;points.length=0}}function draw(p){const pos=[p.latitude,p.longitude];$('map').hidden=false;if(!map){map=L.map('map').setView(pos,16);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);marker=L.marker(pos,{icon:L.divIcon({className:'vehicle',iconSize:[38,52],iconAnchor:[19,26],html:'<div class="car"><svg width="38" height="52" viewBox="0 0 38 52"><defs><linearGradient id="paint"><stop stop-color="#aeb9c5"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#e4eaf0"/><stop offset="1" stop-color="#8997a6"/></linearGradient></defs><rect x="2" y="10" width="6" height="10" rx="2" fill="#17212b"/><rect x="30" y="10" width="6" height="10" rx="2" fill="#17212b"/><rect x="2" y="34" width="6" height="10" rx="2" fill="#17212b"/><rect x="30" y="34" width="6" height="10" rx="2" fill="#17212b"/><path d="M9 5Q19 0 29 5L33 16V40Q32 49 19 50Q6 49 5 40V16Z" fill="url(#paint)" stroke="#657383"/><path d="M10 15Q19 11 28 15L26 23H12Z M12 35H26L28 42Q19 45 10 42Z" fill="#20374b"/><path d="M8 23L10 26V34L8 37Z M30 23L28 26V34L30 37Z" fill="#263c50"/><rect x="12" y="24" width="14" height="11" rx="3" fill="#f8fafc"/><path d="M8 8L14 6M24 6L30 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M8 44L13 46M25 46L30 44" stroke="#e32938" stroke-width="3" stroke-linecap="round"/></svg></div>'})}).addTo(map);line=L.polyline([],{color:'#168cff',weight:5}).addTo(map);circle=L.circle(pos,{radius:p.accuracy,color:'#168cff',fillOpacity:.12}).addTo(map)}map.invalidateSize();if(!last||last[0]!==pos[0]||last[1]!==pos[1]){points.push(pos);if(points.length>300)points.shift();line.setLatLngs(points);const from=marker.getLatLng(),start=performance.now();if(frame)cancelAnimationFrame(frame);function animate(t){const k=Math.min(1,(t-start)/800);marker.setLatLng([from.lat+(pos[0]-from.lat)*k,from.lng+(pos[1]-from.lng)*k]);if(k<1)frame=requestAnimationFrame(animate)}frame=requestAnimationFrame(animate);circle.setLatLng(pos);map.panTo(pos,{animate:true});last=pos}circle.setRadius(p.accuracy);const car=marker.getElement()?.querySelector('.car');if(car&&Number.isFinite(p.heading))car.style.transform='rotate('+p.heading+'deg)';$('google').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(pos.join(','));$('waze').href='https://waze.com/ul?ll='+encodeURIComponent(pos.join(','))+'&navigate=yes';$('google').hidden=false;$('waze').hidden=false}async function refresh(){if(busy)return;busy=true;try{const r=await fetch('/api/family-data?mode=virtual-cards',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),body:JSON.stringify({action:'sos-independent-trip-public',token})});const d=await r.json();if(!r.ok||!d.success){hide();throw Error(d.error||'Viagem indisponível.')}const p=d.position;if(!Number.isFinite(p.latitude)||!Number.isFinite(p.longitude)||!p.updated_at){hide();$('status').textContent='Aguardando primeira localização.';return}const age=Date.now()-Date.parse(p.updated_at);$('status').textContent=age>30000?'Localização desatualizada — sinal interrompido ou aplicativo em segundo plano.':'Posição recente recebida';$('details').textContent='Última atualização: '+new Date(p.updated_at).toLocaleTimeString('pt-BR')+' • precisão '+Math.round(p.accuracy)+' m'+(Number.isFinite(p.speed)?' • '+Math.round(p.speed*3.6)+' km/h':'');draw(p);if(age>30000){$('google').hidden=true;$('waze').hidden=true}}catch(e){hide();$('status').textContent=e.message}finally{busy=false}}refresh();setInterval(refresh,5000);</script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>HomeFin SOS — Viagem</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071426;color:#f3f7ff;font:16px system-ui,sans-serif}main{max-width:700px;margin:auto;padding:16px;text-align:center}header{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}header img{width:48px;border-radius:20%}header h1{font-size:20px;margin:0}#map{height:48vh;min-height:260px;border-radius:16px;background:#142945}#status{font-size:14px;font-weight:650;margin:12px 0;display:flex;align-items:center;justify-content:center;gap:8px;color:#ffd28a}#status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}#status[data-state="live"]{color:#63e6a6}#status[data-state="closed"]{color:#bdc9dc}#metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.metric{background:#10233c;border:1px solid #243d5e;border-radius:12px;padding:11px 8px;min-width:0;text-align:left}.metric span{display:block;font-size:12px;color:#b9cde3}.metric strong{display:block;margin-top:4px;font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}#details,#disclaimer{font-size:12px;color:#b9cde3;line-height:1.5;margin:10px 0}#navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}#navigation a{display:flex;align-items:center;justify-content:center;padding:14px 8px;border:1px solid #3899ed;border-radius:12px;color:#d5ecff;text-decoration:none;background:#123456;font-size:13px;font-weight:650}#navigation a:focus-visible{outline:2px solid #fff;outline-offset:3px}small{color:#a5b7d0;font-size:11px;line-height:1.5;display:block}.car{width:38px;height:52px;display:grid;place-items:center;transition:transform .6s}.car svg{filter:drop-shadow(0 3px 3px #0007)}.leaflet-container a{display:inline;padding:0;margin:0;border:0;border-radius:0;background:transparent;text-decoration:none}.leaflet-bar a{display:block;background:#fff;color:#111;border-bottom:1px solid #ccc}.leaflet-control-attribution a{color:#0078a8}[hidden]{display:none!important}@media(min-width:600px){#map{height:54vh}}@media(prefers-reduced-motion:reduce){.car{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><img src="/sos-independente/sos-icon-192.png" alt="HomeFin SOS"><h1>Acompanhar viagem</h1></header>
+<div id="map" hidden aria-label="Mapa da última localização recebida e trajeto registrado"></div>
+<p id="status" role="status" aria-live="polite">Carregando mapa automaticamente…</p>
+<section id="metrics" hidden aria-label="Resumo da viagem">
+<div class="metric"><span>Distância registrada</span><strong id="distance">—</strong></div>
+<div class="metric"><span>Duração registrada</span><strong id="duration">—</strong></div>
+</section>
+<p id="details"></p>
+<div id="navigation" hidden>
+<a id="google" target="_blank" rel="noopener noreferrer">Dirigir até lá — Google Maps</a>
+<a id="waze" target="_blank" rel="noopener noreferrer">Dirigir até lá — Waze</a>
+</div>
+<p id="disclaimer">Compartilhamento preventivo • Não é um alerta de emergência.</p>
+<small id="route-note">O trajeto é uma estimativa baseada nas posições recebidas pelo GPS. As rotas externas usam a última posição recente.</small>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const $=id=>document.getElementById(id),token=location.hash.slice(1);
+let map,marker,line,circle,last=null,busy=false,frame,closed=false,latest=null,interval,clock,failed=false;
+const CAR_HTML="<div class=\"car\"><svg width=\"38\" height=\"52\" viewBox=\"0 0 38 52\"><defs><linearGradient id=\"paint\"><stop stop-color=\"#aeb9c5\"/><stop offset=\".35\" stop-color=\"#fff\"/><stop offset=\".7\" stop-color=\"#e4eaf0\"/><stop offset=\"1\" stop-color=\"#8997a6\"/></linearGradient></defs><rect x=\"2\" y=\"10\" width=\"6\" height=\"10\" rx=\"2\" fill=\"#17212b\"/><rect x=\"30\" y=\"10\" width=\"6\" height=\"10\" rx=\"2\" fill=\"#17212b\"/><rect x=\"2\" y=\"34\" width=\"6\" height=\"10\" rx=\"2\" fill=\"#17212b\"/><rect x=\"30\" y=\"34\" width=\"6\" height=\"10\" rx=\"2\" fill=\"#17212b\"/><path d=\"M9 5Q19 0 29 5L33 16V40Q32 49 19 50Q6 49 5 40V16Z\" fill=\"url(#paint)\" stroke=\"#657383\"/><path d=\"M10 15Q19 11 28 15L26 23H12Z M12 35H26L28 42Q19 45 10 42Z\" fill=\"#20374b\"/><path d=\"M8 23L10 26V34L8 37Z M30 23L28 26V34L30 37Z\" fill=\"#263c50\"/><rect x=\"12\" y=\"24\" width=\"14\" height=\"11\" rx=\"3\" fill=\"#f8fafc\"/><path d=\"M8 8L14 6M24 6L30 8\" stroke=\"#fff\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M8 44L13 46M25 46L30 44\" stroke=\"#e32938\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg></div>";
+const isPos=p=>p&&Number.isFinite(p.latitude)&&Math.abs(p.latitude)<=90&&Number.isFinite(p.longitude)&&Math.abs(p.longitude)<=180&&Number.isFinite(p.accuracy)&&p.accuracy>=0&&p.accuracy<=1000;
+function status(message,state='waiting'){if($('status').textContent!==message)$('status').textContent=message;$('status').dataset.state=state}
+function hideNavigation(){$('navigation').hidden=true;$('google').removeAttribute('href');$('waze').removeAttribute('href')}
+function clearLocation(){
+  if(frame)cancelAnimationFrame(frame);
+  if(map)map.remove();
+  map=marker=line=circle=last=null;frame=null;latest=null;
+  $('map').hidden=true;$('metrics').hidden=true;$('details').textContent='';
+  $('distance').textContent='—';$('duration').textContent='—';hideNavigation();
+}
+function close(message){
+  closed=true;clearInterval(interval);clearInterval(clock);clearLocation();
+  status(message,'closed');$('route-note').hidden=true;
+}
+function routeSegments(route){
+  const segments=[];let segment=[];
+  for(const p of Array.isArray(route)?route:[]){
+    if(!Array.isArray(p)||!Number.isFinite(p[0])||Math.abs(p[0])>90||!Number.isFinite(p[1])||Math.abs(p[1])>180||!Number.isFinite(p[2]))continue;
+    if(p[3]===true&&segment.length){segments.push(segment);segment=[]}
+    segment.push([p[0],p[1]]);
+  }
+  if(segment.length)segments.push(segment);
+  return segments;
+}
+function draw(p,route){
+  if(typeof L==='undefined')return false;
+  const pos=[p.latitude,p.longitude];$('map').hidden=false;
+  if(!map){
+    map=L.map('map').setView(pos,16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+    line=L.polyline([],{color:'#168cff',weight:5,opacity:.9}).addTo(map);
+    circle=L.circle(pos,{radius:p.accuracy,color:'#168cff',fillOpacity:.12}).addTo(map);
+    marker=L.marker(pos,{icon:L.divIcon({className:'vehicle',iconSize:[38,52],iconAnchor:[19,26],html:CAR_HTML})}).addTo(map);
+    map.invalidateSize();
+  }
+  line.setLatLngs(routeSegments(route));
+  const changed=!last||last[0]!==pos[0]||last[1]!==pos[1];
+  if(changed){
+    const from=marker.getLatLng(),start=performance.now();
+    if(frame)cancelAnimationFrame(frame);
+    const d=Math.abs(from.lat-pos[0])+Math.abs(from.lng-pos[1]);
+    if(d>.02||window.matchMedia('(prefers-reduced-motion: reduce)').matches){marker.setLatLng(pos)}
+    else {
+      function animate(t){const k=Math.min(1,(t-start)/800);marker.setLatLng([from.lat+(pos[0]-from.lat)*k,from.lng+(pos[1]-from.lng)*k]);if(k<1)frame=requestAnimationFrame(animate)}
+      frame=requestAnimationFrame(animate);
+    }
+    circle.setLatLng(pos);map.panTo(pos,{animate:d<=.02});last=pos;
+  }
+  circle.setRadius(p.accuracy);
+  const car=marker.getElement()?.querySelector('.car');
+  if(car&&Number.isFinite(p.heading))car.style.transform='rotate('+p.heading+'deg)';
+  return true;
+}
+function formatDuration(ms){
+  if(!Number.isFinite(ms)||ms<0)return '—';
+  const m=Math.floor(ms/60000),h=Math.floor(m/60);
+  return h?h+' h '+String(m%60).padStart(2,'0')+' min':m+' min';
+}
+function updateStatus(){
+  if(closed||!latest)return;
+  const p=latest.position;
+  const expiry=Date.parse(p.expires_at);
+  if(Number.isFinite(expiry)&&Date.now()>=expiry){close('Viagem expirada. Localização não disponível.');return}
+  if(!isPos(p)||!Number.isFinite(Date.parse(p.updated_at))){
+    $('metrics').hidden=true;$('details').textContent='';
+    status(failed?'Sem conexão — tentando reconectar.':'Aguardando primeira localização.');hideNavigation();return;
+  }
+  const age=Math.max(0,Date.now()-Date.parse(p.updated_at));
+  const stale=failed||age>30000;
+  status(failed?'Sem conexão com o servidor — exibindo última posição recebida.':age>30000?'Sinal interrompido — exibindo última posição recebida.':p.accuracy>100?'GPS com baixa precisão — aguarde uma posição melhor.':'Localização atualizada em tempo real',stale||p.accuracy>100?'waiting':'live');
+  let details='Última atualização: '+new Date(p.updated_at).toLocaleTimeString('pt-BR')+' • precisão '+Math.round(p.accuracy)+' m';
+  if(Number.isFinite(p.speed)&&!stale&&p.accuracy<=100)details+=' • '+Math.round(p.speed*3.6)+' km/h';
+  $('details').textContent=details;
+  $('metrics').hidden=false;
+  $('distance').textContent=Number.isFinite(latest.distance_m)&&latest.distance_m>=0?(latest.distance_m/1000).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km':'—';
+  $('duration').textContent=formatDuration(Date.parse(p.updated_at)-Date.parse(p.created_at));
+  $('route-note').textContent=latest.route===null?'Histórico ainda indisponível. A posição ao vivo continua funcionando.':'A linha azul mostra as posições registradas (não necessariamente a estrada). Pausas de sinal e saltos de GPS não contam na distância.';
+  if(stale||p.accuracy>100){hideNavigation();return}
+  const coords=encodeURIComponent([p.latitude,p.longitude].join(','));
+  $('google').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+coords;
+  $('waze').href='https://waze.com/ul?ll='+coords+'&navigate=yes';
+  $('navigation').hidden=false;
+}
+async function refresh(){
+  if(busy||closed)return;busy=true;
+  try{
+    const r=await fetch('/api/family-data?mode=virtual-cards',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),body:JSON.stringify({action:'sos-independent-trip-public',token})});
+    if([401,403,404,410].includes(r.status)){
+      close('Viagem encerrada, expirada ou link indisponível.');return;
+    }
+    if(!r.ok)throw Error('Conexão indisponível');
+    const d=await r.json();
+    if(closed)return;
+    if(!d.success||!d.position)throw Error('Resposta indisponível');
+    failed=false;latest={position:d.position,route:Array.isArray(d.route)?d.route:null,distance_m:d.distance_m};
+    updateStatus();
+    if(closed)return;
+    if(isPos(d.position)&&Number.isFinite(Date.parse(d.position.updated_at))){
+      let mapped=false;try{mapped=draw(d.position,latest.route)}catch{if(frame)cancelAnimationFrame(frame);if(map)map.remove();map=marker=line=circle=last=null;$('map').hidden=true}
+      if(!mapped)$('route-note').textContent='Mapa indisponível no momento. Verifique a conexão; os dados disponíveis aparecem acima.';
+    }else if(map){if(frame)cancelAnimationFrame(frame);map.remove();map=marker=line=circle=last=null;$('map').hidden=true}
+  }catch{
+    if(closed)return;
+    failed=true;hideNavigation();
+    if(latest)updateStatus();else status('Sem conexão — tentando reconectar.');
+  }finally{busy=false}
+}
+if(!/^[a-f0-9]{64}$/.test(token)){close('Link de viagem inválido.')}
+else{refresh();interval=setInterval(refresh,5000);clock=setInterval(updateStatus,1000)}
+window.addEventListener('online',refresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+</script>
+</body>
+</html>
