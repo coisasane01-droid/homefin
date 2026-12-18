@@ -169,6 +169,68 @@ export default async function handler(req,res){
  const rows=await store('homefin_sos_account_contacts',{invite_hash:'eq.'+hash(token),invite_expires_at:'gt.'+new Date().toISOString(),verified_at:'is.null',select:'id'},'PATCH',{verified_at:new Date().toISOString(),invite_hash:null,invite_expires_at:null});
  return rows.length?send(200,{success:true}):send(404,{error:'Convite inválido, expirado ou utilizado.'});
  }
+ // Temporary check-in timer: test-only, no outbound alerts and no GPS.
+ if(b.action.startsWith('sos-independent-check-')){
+ const table='homefin_sos_safety_checks';
+ const describe=(c,includeId=false)=>{
+   if(!c)return null;
+   const state=c.cancelled_at?'cancelled':c.checked_at?(Date.parse(c.checked_at)<=Date.parse(c.deadline)?'confirmed':'confirmed_late'):Date.parse(c.deadline)<=Date.now()?'overdue':'pending';
+   return {...(includeId?{id:c.id,hasLink:!!c.token_hash}:{}),state,deadline:c.deadline,expires_at:c.expires_at,checked_at:c.checked_at||null,cancelled_at:c.cancelled_at||null};
+ };
+ const result=(c,extra={})=>send(200,{success:true,check:describe(c,true),serverNow:new Date().toISOString(),...extra});
+ if(b.action==='sos-independent-check-public'){
+   const token=str(b.token,64);
+   if(!/^[a-f0-9]{64}$/.test(token))return send(404,{error:'Link indisponível.'});
+   const [c]=await store(table,{token_hash:'eq.'+hash(token),expires_at:'gt.'+new Date().toISOString(),select:'*',limit:'1'});
+   if(!c)return send(404,{error:'Link indisponível ou expirado.'});
+   const [device]=await store('homefin_sos_account_devices',{id:'eq.'+c.device_id,account_id:'eq.'+c.account_id,revoked_at:'is.null',select:'id',limit:'1'});
+   const [account]=await store('homefin_sos_accounts',{id:'eq.'+c.account_id,enabled:'eq.true',select:'id',limit:'1'});
+   if(!device||!account)return send(404,{error:'Link indisponível.'});
+   return send(200,{success:true,check:describe(c),serverNow:new Date().toISOString()});
+ }
+ if(!['sos-independent-check-latest','sos-independent-check-start','sos-independent-check-confirm','sos-independent-check-cancel','sos-independent-check-link'].includes(b.action))return send(400,{error:'Operação de segurança inválida.'});
+ const secret=str(b.secret,64),deviceId=str(b.deviceId,36);
+ if(!uuidOk(deviceId)||!/^[a-f0-9]{64}$/.test(secret))return send(401,{error:'Ativação inválida.'});
+ const [device]=await store('homefin_sos_account_devices',{id:'eq.'+deviceId,secret_hash:'eq.'+hash(secret),revoked_at:'is.null',select:'id,account_id',limit:'1'});
+ if(!device)return send(401,{error:'Aparelho não autorizado.'});
+ const [account]=await store('homefin_sos_accounts',{id:'eq.'+device.account_id,enabled:'eq.true',select:'id',limit:'1'});
+ if(!account)return send(403,{error:'Conta desativada.'});
+ const owner={device_id:'eq.'+device.id,account_id:'eq.'+account.id};
+ const now=new Date().toISOString(),scope={...owner,expires_at:'gt.'+now};
+ if(b.action==='sos-independent-check-latest'){
+   const [c]=await store(table,{...scope,select:'*',order:'created_at.desc',limit:'1'});
+   return result(c);
+ }
+ if(b.action==='sos-independent-check-start'){
+   if(b.confirmed!==true||!Number.isInteger(b.minutes)||b.minutes<5||b.minutes>120)return send(400,{error:'Confirme um prazo válido entre 5 e 120 minutos.'});
+   const [open]=await store(table,{...scope,checked_at:'is.null',cancelled_at:'is.null',select:'id',limit:'1'});
+   if(open)return send(409,{error:'Já existe um temporizador aguardando confirmação.'});
+   await store(table,{...owner,expires_at:'lte.'+now},'DELETE');
+   const deadline=new Date(Date.parse(now)+b.minutes*60000).toISOString();
+   const expires=new Date(Date.parse(deadline)+24*3600000).toISOString();
+   // Unique index prevents duplicate pending timers from concurrent requests.
+   const [c]=await store(table,{select:'*'},'POST',{device_id:device.id,account_id:account.id,created_at:now,deadline,expires_at:expires});
+   return result(c);
+ }
+ if(!uuidOk(b.checkId)||b.confirmed!==true)return send(400,{error:'Confirme a operação.'});
+ const q={...scope,id:'eq.'+b.checkId,select:'*'};
+ const [c]=await store(table,{...q,limit:'1'});
+ if(!c)return send(404,{error:'Temporizador indisponível ou expirado.'});
+ if(b.action==='sos-independent-check-link'){
+   if(c.cancelled_at)return send(409,{error:'Temporizador cancelado.'});
+   const token=randomBytes(32).toString('hex');
+   const [updated]=await store(table,{...q,cancelled_at:'is.null'},'PATCH',{token_hash:hash(token)});
+   if(!updated)return send(409,{error:'Temporizador indisponível.'});
+   return result(updated,{token});
+ }
+ if(c.checked_at||c.cancelled_at)return result(c);
+ const [updated]=await store(table,{...q,checked_at:'is.null',cancelled_at:'is.null'},'PATCH',
+   b.action==='sos-independent-check-confirm'?{checked_at:now}:{cancelled_at:now});
+ if(updated)return result(updated);
+ const [current]=await store(table,{...scope,id:'eq.'+b.checkId,select:'*',limit:'1'});
+ if(!current)return send(404,{error:'Temporizador indisponível.'});
+ return result(current);
+ }
  if(b.action==='sos-independent-trip-public'){
  const token=str(b.token,64);
  if(!/^[a-f0-9]{64}$/.test(token))return send(404,{error:'Link indisponível.'});
