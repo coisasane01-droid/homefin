@@ -3,7 +3,12 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/sos-sms-test]
-    paths: ['.github/workflows/sos-android-test.yml']
+    paths:
+      - '.github/workflows/sos-android-test.yml'
+      - 'android/app/src/main/java/app/homefin/mobile/TripLocation*.java'
+      - 'public/sos-independente/**'
+      - 'public/sos-viagem/**'
+      - 'public/sos-seguranca/**'
 permissions:
   contents: read
 jobs:
