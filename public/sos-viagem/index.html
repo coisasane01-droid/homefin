@@ -8,7 +8,7 @@
 <title>HomeFin SOS — Viagem</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#071426;color:#f3f7ff;font:16px system-ui,sans-serif}main{max-width:700px;margin:auto;padding:16px;text-align:center}header{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}header img{width:48px;border-radius:20%}header h1{font-size:20px;margin:0}#map{height:48vh;min-height:260px;border-radius:16px;background:#142945}#status{font-size:14px;font-weight:650;margin:12px 0;display:flex;align-items:center;justify-content:center;gap:8px;color:#ffd28a}#status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}#status[data-state="live"]{color:#63e6a6}#status[data-state="closed"]{color:#bdc9dc}#metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.metric{background:#10233c;border:1px solid #243d5e;border-radius:12px;padding:11px 8px;min-width:0;text-align:left}.metric span{display:block;font-size:12px;color:#b9cde3}.metric strong{display:block;margin-top:4px;font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}#details,#disclaimer{font-size:12px;color:#b9cde3;line-height:1.5;margin:10px 0}#navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}#navigation a{display:flex;align-items:center;justify-content:center;padding:14px 8px;border:1px solid #3899ed;border-radius:12px;color:#d5ecff;text-decoration:none;background:#123456;font-size:13px;font-weight:650}#navigation a:focus-visible{outline:2px solid #fff;outline-offset:3px}small{color:#a5b7d0;font-size:11px;line-height:1.5;display:block}.car{width:38px;height:52px;display:grid;place-items:center;transition:transform .6s}.car svg{filter:drop-shadow(0 3px 3px #0007)}.leaflet-container a{display:inline;padding:0;margin:0;border:0;border-radius:0;background:transparent;text-decoration:none}.leaflet-bar a{display:block;background:#fff;color:#111;border-bottom:1px solid #ccc}.leaflet-control-attribution a{color:#0078a8}[hidden]{display:none!important}@media(min-width:600px){#map{height:54vh}}@media(prefers-reduced-motion:reduce){.car{transition:none}}
+*{box-sizing:border-box}body{margin:0;background:#071426;color:#f3f7ff;font:16px system-ui,sans-serif}main{max-width:700px;margin:auto;padding:16px;text-align:center}header{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}header img{width:48px;border-radius:20%}header h1{font-size:20px;margin:0}#map{height:48vh;min-height:260px;border-radius:16px;background:#142945}#status{font-size:14px;font-weight:650;margin:12px 0;display:flex;align-items:center;justify-content:center;gap:8px;color:#ffd28a}#status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}#status[data-state="live"]{color:#63e6a6}#status[data-state="closed"]{color:#bdc9dc}#metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.metric{background:#10233c;border:1px solid #243d5e;border-radius:12px;padding:11px 8px;min-width:0;text-align:left}.metric span{display:block;font-size:12px;color:#b9cde3}.metric strong{display:block;margin-top:4px;font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}#details,#disclaimer{font-size:12px;color:#b9cde3;line-height:1.5;margin:10px 0}#navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}#navigation a{display:flex;align-items:center;justify-content:center;padding:14px 8px;border:1px solid #3899ed;border-radius:12px;color:#d5ecff;text-decoration:none;background:#123456;font-size:13px;font-weight:650}#navigation a:focus-visible{outline:2px solid #fff;outline-offset:3px}#batteryBox{display:flex;gap:12px;align-items:center;text-align:left;margin:10px 0;border:1px solid #344e73;border-radius:12px;padding:11px;background:#10233c}#batteryIcon{width:34px;height:18px;border:2px solid currentColor;border-radius:4px;position:relative;flex:none;display:flex;align-items:center;padding:2px;color:#a9d4ec}#batteryIcon::after{content:"";position:absolute;right:-5px;top:4px;width:3px;height:7px;border-radius:1px;background:currentColor}#batteryFill{height:100%;width:0;max-width:100%;background:currentColor;border-radius:1px}#batteryBox[data-tone=low]{border-color:#cc943f;color:#ffd28a}#batteryBox[data-tone=critical]{border-color:#ed5960;color:#ff9a9a}#batteryBox[data-tone=low] #batteryIcon,#batteryBox[data-tone=critical] #batteryIcon{color:inherit}#batteryBox strong{font-size:16px}#batteryDetail{font-size:12px;margin:4px 0 0;color:#c1d1e3}small{color:#a5b7d0;font-size:11px;line-height:1.5;display:block}.car{width:38px;height:52px;display:grid;place-items:center;transition:transform .6s}.car svg{filter:drop-shadow(0 3px 3px #0007)}.leaflet-container a{display:inline;padding:0;margin:0;border:0;border-radius:0;background:transparent;text-decoration:none}.leaflet-bar a{display:block;background:#fff;color:#111;border-bottom:1px solid #ccc}.leaflet-control-attribution a{color:#0078a8}[hidden]{display:none!important}@media(min-width:600px){#map{height:54vh}}@media(prefers-reduced-motion:reduce){.car{transition:none}}
 </style>
 </head>
 <body>
@@ -16,6 +16,7 @@
 <header><img src="/sos-independente/sos-icon-192.png" alt="HomeFin SOS"><h1>Acompanhar viagem</h1></header>
 <div id="map" hidden aria-label="Mapa da última localização recebida e trajeto registrado"></div>
 <p id="status" role="status" aria-live="polite">Carregando mapa automaticamente…</p>
+<section id="batteryBox" hidden aria-label="Bateria do aparelho acompanhado"><span id="batteryIcon" aria-hidden="true"><span id="batteryFill"></span></span><div><strong id="batteryTitle">Bateria —</strong><p id="batteryDetail" role="status"></p></div></section>
 <section id="metrics" hidden aria-label="Resumo da viagem">
 <div class="metric"><span>Distância registrada</span><strong id="distance">—</strong></div>
 <div class="metric"><span>Duração registrada</span><strong id="duration">—</strong></div>
@@ -40,7 +41,7 @@ function clearLocation(){
   if(frame)cancelAnimationFrame(frame);
   if(map)map.remove();
   map=marker=line=circle=last=null;frame=null;latest=null;
-  $('map').hidden=true;$('metrics').hidden=true;$('details').textContent='';
+  $('map').hidden=true;$('metrics').hidden=true;$('details').textContent='';$('batteryBox').hidden=true;$('batteryTitle').textContent='Bateria —';$('batteryDetail').textContent='';$('batteryFill').style.width='0';
   $('distance').textContent='—';$('duration').textContent='—';hideNavigation();
 }
 function close(message){
@@ -91,11 +92,24 @@ function formatDuration(ms){
   const m=Math.floor(ms/60000),h=Math.floor(m/60);
   return h?h+' h '+String(m%60).padStart(2,'0')+' min':m+' min';
 }
+function updateBattery(){
+ const b=latest?.battery,box=$('batteryBox');
+ box.hidden=b?.enabled!==true;if(box.hidden)return;
+ const valid=Number.isInteger(b.level)&&b.level>=0&&b.level<=100&&Number.isFinite(Date.parse(b.updated_at));
+ if(!valid){$('batteryTitle').textContent='Bateria —';$('batteryDetail').textContent='Leitura ainda indisponível.';$('batteryFill').style.width='0';box.dataset.tone='';return}
+ const stale=failed||Date.now()-Date.parse(b.updated_at)>120000,low=b.level<=20,critical=b.level<=10;
+ $('batteryFill').style.width=b.level+'%';
+ $('batteryTitle').textContent='Bateria '+b.level+'%'+(b.charging===true?' • carregando':'');
+ const message=(stale?'Última leitura desatualizada':critical?'Bateria crítica — o aparelho pode desligar':low?'Bateria baixa':'Leitura recente')+' • '+new Date(b.updated_at).toLocaleTimeString('pt-BR');
+ if($('batteryDetail').textContent!==message)$('batteryDetail').textContent=message;
+ box.dataset.tone=stale?'':critical?'critical':low?'low':'';
+}
 function updateStatus(){
   if(closed||!latest)return;
   const p=latest.position;
   const expiry=Date.parse(p.expires_at);
   if(Number.isFinite(expiry)&&Date.now()>=expiry){close('Viagem expirada. Localização não disponível.');return}
+  updateBattery();
   if(!isPos(p)||!Number.isFinite(Date.parse(p.updated_at))){
     $('metrics').hidden=true;$('details').textContent='';
     status(failed?'Sem conexão — tentando reconectar.':'Aguardando primeira localização.');hideNavigation();return;
@@ -133,7 +147,7 @@ async function refresh(){
       return;
     }
     if(!d.success||!d.position)throw Error('Resposta indisponível');
-    failed=false;latest={position:d.position,route:Array.isArray(d.route)?d.route:null,distance_m:d.distance_m};
+    failed=false;latest={position:d.position,route:Array.isArray(d.route)?d.route:null,distance_m:d.distance_m,battery:d.battery||null};
     updateStatus();
     if(closed)return;
     if(isPos(d.position)&&Number.isFinite(Date.parse(d.position.updated_at))){
