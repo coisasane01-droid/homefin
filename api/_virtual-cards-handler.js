@@ -243,14 +243,15 @@ export default async function handler(req,res){
  if(!device||!account)return send(404,{error:'Link indisponível.'});
  if(trip.ended_at){
    if(trip.arrived_at)return send(200,{success:true,state:'arrived',arrived_at:trip.arrived_at});
+   if(trip.notify_trip===true)return send(200,{success:true,state:'ended',ended_at:trip.ended_at});
    return send(404,{error:'Viagem encerrada ou expirada.'});
  }
  // Explicit public allowlist: never expose token hashes or account/device IDs.
  const position={latitude:trip.latitude,longitude:trip.longitude,accuracy:trip.accuracy,heading:trip.heading,speed:trip.speed,updated_at:trip.updated_at,created_at:trip.created_at,expires_at:trip.expires_at};
  const route=Array.isArray(trip.route_points)?trip.route_points.slice(0,1000):null;
- return send(200,{success:true,position,route,distance_m:Number.isFinite(trip.distance_m)?trip.distance_m:null,battery:tripBattery(trip)});
+ return send(200,{success:true,position,route,distance_m:Number.isFinite(trip.distance_m)?trip.distance_m:null,battery:tripBattery(trip),tripNotices:trip.notify_trip===true});
  }
- if(['sos-independent-trip-start','sos-independent-trip-update','sos-independent-trip-end','sos-independent-trip-state','sos-independent-trip-battery'].includes(b.action)){
+ if(['sos-independent-trip-start','sos-independent-trip-update','sos-independent-trip-end','sos-independent-trip-state','sos-independent-trip-battery','sos-independent-trip-notices'].includes(b.action)){
  const secret=str(b.secret,64),deviceId=str(b.deviceId,36);
  if(!uuidOk(deviceId)||!/^[a-f0-9]{64}$/.test(secret))return send(401,{error:'Ativação inválida.'});
  const [device]=await store('homefin_sos_account_devices',{id:'eq.'+deviceId,secret_hash:'eq.'+hash(secret),revoked_at:'is.null',select:'id,account_id',limit:'1'});
@@ -259,16 +260,21 @@ export default async function handler(req,res){
  if(!account)return send(403,{error:'Conta desativada.'});
  const now=new Date().toISOString();
  const scope={device_id:'eq.'+device.id,account_id:'eq.'+account.id,ended_at:'is.null'};
+ if(b.action==='sos-independent-trip-notices'){
+ const rows=await store('homefin_sos_trip_test_notices',{account_id:'eq.'+account.id,created_at:'gt.'+new Date(Date.now()-7*86400000).toISOString(),select:'id,device_id,kind,created_at,authorized_count',order:'created_at.desc',limit:'30'});
+ return send(200,{success:true,notices:rows.map(n=>({id:n.id,kind:n.kind,created_at:n.created_at,authorized_count:n.authorized_count,own:n.device_id===device.id,testOnly:true}))});
+ }
  if(b.action==='sos-independent-trip-start'){
  if(b.confirmed!==true)return send(400,{error:'Confirme o compartilhamento.'});
- const dest=b.destination,shareBattery=b.shareBattery===true;
+ const dest=b.destination,shareBattery=b.shareBattery===true,notifyTrip=b.notifyTrip===true;
  if(dest!=null&&(!Number.isFinite(dest.latitude)||Math.abs(dest.latitude)>90||!Number.isFinite(dest.longitude)||Math.abs(dest.longitude)>180))return send(400,{error:'Destino inválido.'});
  if(dest!=null){try{await store('homefin_sos_trips',{select:'destination_lat,destination_lng',limit:'0'});}catch{return send(503,{error:'Chegada automática ainda indisponível no servidor.'});}}
  if(shareBattery){try{await store('homefin_sos_trips',{select:'battery_enabled',limit:'0'});}catch{return send(503,{error:'Compartilhamento da bateria indisponível no servidor. Desmarque a opção para iniciar sem bateria.'});}}
+ if(notifyTrip){try{await store('homefin_sos_trips',{select:'notify_trip',limit:'0'});await store('homefin_sos_trip_test_notices',{select:'id',limit:'0'});}catch{return send(503,{error:'Avisos de viagem ainda indisponíveis. Desmarque a opção para iniciar sem avisos.'});}}
  const token=randomBytes(32).toString('hex'),expiresAt=new Date(Date.now()+4*3600000).toISOString();
  await store('homefin_sos_trips',scope,'PATCH',{ended_at:now});
- const [trip]=await store('homefin_sos_trips',{select:'id'},'POST',{device_id:device.id,account_id:account.id,token_hash:hash(token),expires_at:expiresAt,...(dest!=null?{destination_lat:dest.latitude,destination_lng:dest.longitude}:{}),...(shareBattery?{battery_enabled:true}:{})});
- return send(200,{success:true,id:trip.id,token,expiresAt,shareBattery});
+ const [trip]=await store('homefin_sos_trips',{select:'id'},'POST',{device_id:device.id,account_id:account.id,token_hash:hash(token),expires_at:expiresAt,...(dest!=null?{destination_lat:dest.latitude,destination_lng:dest.longitude}:{}),...(shareBattery?{battery_enabled:true}:{}),...(notifyTrip?{notify_trip:true}:{})});
+ return send(200,{success:true,id:trip.id,token,expiresAt,shareBattery,notifyTrip});
  }
  if(!uuidOk(b.tripId))return send(400,{error:'Viagem inválida.'});
  if(b.action==='sos-independent-trip-state'){
