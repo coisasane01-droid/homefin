@@ -37,6 +37,23 @@ jobs:
           for name in ['ic_launcher.png', 'ic_launcher_round.png']:
               shutil.copyfile(src, dst / name)
           PY
+      - name: Configure Firebase for SOS test (optional)
+        env:
+          SOS_GOOGLE_SERVICES: ${{ secrets.HOMEFIN_SOS_GOOGLE_SERVICES_JSON }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          raw = os.environ.get('SOS_GOOGLE_SERVICES', '')
+          if raw.strip():
+              config = json.loads(raw)
+              packages = [c.get('client_info', {}).get('android_client_info', {}).get('package_name') for c in config.get('client', [])]
+              if 'app.homefin.mobile.sos' not in packages:
+                  raise SystemExit('Firebase Android config must include app.homefin.mobile.sos')
+              Path('android/app/google-services.json').write_text(raw)
+          else:
+              print('SOS Firebase client config absent; native push unavailable in this APK.')
+          PY
       - run: bash gradlew assembleSosDebug
         working-directory: android
       - uses: actions/upload-artifact@v4
