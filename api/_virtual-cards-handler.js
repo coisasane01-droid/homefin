@@ -1,4 +1,5 @@
 import {randomBytes,createHash} from 'node:crypto';
+import { sosPushProviders,normalizeSosPush,sendSosTestPush } from '../server/sos-test-push.js';
 async function notifyAndroidFamily(familyId,title){try{const rows=await nativeSubscriptions(familyId);const results=await Promise.allSettled(rows.map(row=>deliverNative(row,JSON.stringify({title,body:'Consulte o aplicativo.',url:'/'}))));return results.filter(x=>x.status==='fulfilled').length;}catch{return 0;}}
 import {nativeSubscriptions,deliverNative} from '../server/firebase-push.js';
 import { verifyAdminSession } from './admin-auth.js';
@@ -92,6 +93,42 @@ export default async function handler(req,res){
  return response.status===204?[]:await response.json();
  };
  try{
+ if(['sos-independent-push-status','sos-independent-push-register','sos-independent-push-disable','sos-independent-push-test'].includes(b.action)){
+ const secret=str(b.secret,64),deviceId=str(b.deviceId,36);
+ if(!uuidOk(deviceId)||!/^[a-f0-9]{64}$/.test(secret))return send(401,{error:'Ativação inválida.'});
+ const [device]=await store('homefin_sos_account_devices',{id:'eq.'+deviceId,secret_hash:'eq.'+hash(secret),revoked_at:'is.null',select:'id,account_id',limit:'1'});
+ if(!device)return send(401,{error:'Aparelho não autorizado.'});
+ const [account]=await store('homefin_sos_accounts',{id:'eq.'+device.account_id,enabled:'eq.true',select:'id',limit:'1'});
+ if(!account)return send(403,{error:'Conta desativada.'});
+ const table='homefin_sos_test_push_subscriptions',scope={device_id:'eq.'+device.id,account_id:'eq.'+account.id},providers=sosPushProviders();
+ if(b.action==='sos-independent-push-status'){
+ const [sub]=await store(table,{...scope,select:'enabled,kind,last_test_at',limit:'1'});
+ return send(200,{success:true,registered:sub?.enabled===true,kind:sub?.enabled?sub.kind:null,lastTestAt:sub?.last_test_at||null,providers});
+ }
+ if(b.confirmed!==true)return send(400,{error:'Confirme a operação de notificações.'});
+ if(b.action==='sos-independent-push-register'){
+ const kind=b.kind,sub=normalizeSosPush(kind,b.subscription);
+ if(!sub)return send(400,{error:'Inscrição inválida.'});
+ if(!providers[kind])return send(503,{error:'Provedor de notificações ainda não configurado.'});
+ const fingerprint=hash(kind+':'+(kind==='web'?sub.endpoint:sub.token));
+ const [saved]=await store('rpc/homefin_sos_register_test_push',{},'POST',{p_device_id:device.id,p_account_id:account.id,p_kind:kind,p_subscription:sub,p_subscription_hash:fingerprint});
+ if(!saved?.enabled)return send(409,{error:'Não foi possível confirmar a inscrição.'});
+ return send(200,{success:true,registered:true,kind});
+ }
+ if(b.action==='sos-independent-push-disable'){
+ await store(table,scope,'PATCH',{enabled:false,subscription:null,subscription_hash:null,updated_at:new Date().toISOString()});
+ return send(200,{success:true,registered:false});
+ }
+ const [sub]=await store(table,{...scope,enabled:'eq.true',select:'kind',limit:'1'});
+ if(!sub)return send(409,{error:'Ative as notificações deste aparelho primeiro.'});
+ if(!providers[sub.kind])return send(503,{error:'Provedor de notificações ainda não configurado.'});
+ const [claim]=await store('rpc/homefin_sos_claim_test_push',{},'POST',{p_device_id:device.id,p_account_id:account.id});
+ if(!claim)return send(429,{error:'Aguarde um minuto entre testes ou reative as notificações.'});
+ const result=await sendSosTestPush(claim.kind,claim.subscription);
+ if(result.expired)await store(table,{...scope,subscription_hash:'eq.'+claim.subscription_hash},'PATCH',{enabled:false,subscription:null,subscription_hash:null,updated_at:new Date().toISOString()});
+ if(!result.accepted)return send(502,{error:result.expired?'Inscrição expirada. Ative as notificações novamente.':'Provedor não aceitou o aviso. Confira a configuração.'});
+ return send(200,{success:true,accepted:true,testOnly:true});
+ }
  if(b.action.startsWith('sos-independent-admin-')){
  if(!await verifyAdminSession(req))return send(401,{error:'Sessão administrativa inválida.'});
  const fields='id,display_name,enabled,premium_until,created_at';
