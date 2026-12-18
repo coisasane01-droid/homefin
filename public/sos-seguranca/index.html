@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>HomeFin SOS — Temporizador de segurança</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#061225;color:#edf4ff;font:16px system-ui,sans-serif}main{max-width:520px;margin:0 auto;padding:24px 16px;text-align:center}header img{width:82px;border-radius:22%;margin:6px 0 12px}h1{font-size:22px;margin:0 0 16px}.card{background:linear-gradient(145deg,#172e50,#0d1d34);border:1px solid #385c89;border-radius:20px;padding:24px 16px;margin:18px 0}.label{color:#b8ccd9;font-size:13px;margin:0 0 12px;font-weight:600}#countdown{font-size:clamp(32px,10vw,60px);font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;margin:12px 0;overflow-wrap:anywhere}#countdown[data-tone=overdue]{color:#ffb58a}#countdown[data-tone=confirmed]{color:#72efac}#state{font-size:17px;font-weight:650;line-height:1.4}#details{font-size:13px;line-height:1.6;color:#c0d7f3}#connection{font-size:13px;color:#ffce8a;line-height:1.4}small{display:block;color:#b6c4d9;font-size:12px;line-height:1.6}[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<header><img src="/sos-independente/sos-icon-192.png" alt="HomeFin SOS"><h1>Temporizador de segurança</h1></header>
+<div class="card"><p class="label">Confirmação de bem-estar</p><div id="countdown">—</div><p id="state" role="status">Consultando servidor…</p><p id="details"></p><p id="connection" role="status"></p></div>
+<small><strong>Modo de teste.</strong> O sistema não envia alertas automaticamente. Uma confirmação de bem-estar é uma declaração da própria pessoa; o prazo vencido não comprova uma emergência.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id),token=location.hash.slice(1);
+let latest=null,offset=0,failed=false,busy=false,closed=false,poll,clock;
+const fmt=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—';
+const txt=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
+function close(message){closed=true;latest=null;clearInterval(poll);clearInterval(clock);txt('countdown','—');$('countdown').dataset.tone='';txt('state',message);txt('details','');txt('connection','')}
+function render(){
+ if(closed||!latest)return;
+ const now=Date.now()+offset;
+ if(Number.isFinite(Date.parse(latest.expires_at))&&now>=Date.parse(latest.expires_at)){close('Link expirado.');return}
+ let value='—',label='',tone='';
+ if(latest.state==='pending'){
+   const left=Math.max(0,Math.ceil((Date.parse(latest.deadline)-now)/1000));
+   if(Number.isFinite(left)){const h=Math.floor(left/3600),m=Math.floor(left%3600/60),s=left%60;value=(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+   label=left>0?'Aguardando confirmação.':'Prazo atingido. Aguardando atualização do servidor.';
+   if(left<=0)tone='overdue';
+ }else if(latest.state==='overdue'){value='00:00';label='Prazo vencido sem confirmação.';tone='overdue'}
+ else if(latest.state==='confirmed'||latest.state==='confirmed_late'){value='Estou bem';label=latest.state==='confirmed_late'?'A pessoa confirmou após o prazo.':'A pessoa confirmou que está bem.';tone='confirmed'}
+ else if(latest.state==='cancelled'){value='Cancelado';label='Temporizador cancelado sem confirmação.'}
+ else {label='Estado indisponível.'}
+ $('countdown').dataset.tone=tone;txt('countdown',value);txt('state',label);
+ txt('details','Prazo: '+fmt(latest.deadline)+(latest.checked_at?' • Confirmação: '+fmt(latest.checked_at):''));
+ txt('connection',failed?'Sem conexão. Último estado recebido, não confirmado agora.':'');
+}
+async function refresh(){
+ if(closed||busy)return;busy=true;
+ try{
+   const r=await fetch('/api/family-data?mode=virtual-cards',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),body:JSON.stringify({action:'sos-independent-check-public',token})});
+   if([401,403,404,410].includes(r.status)){close('Link indisponível ou expirado.');return}
+   if(!r.ok)throw Error('Servidor indisponível');
+   const d=await r.json();if(closed)return;
+   if(!d.success||!d.check)throw Error('Resposta inválida');
+   const t=Date.parse(d.serverNow);if(Number.isFinite(t))offset=t-Date.now();latest=d.check;failed=false;render();
+ }catch{if(closed)return;failed=true;if(latest)render();else txt('state','Sem conexão. Tentando novamente…')}
+ finally{busy=false}
+}
+if(!/^[a-f0-9]{64}$/.test(token)){close('Link inválido.')}
+else{void refresh();poll=setInterval(refresh,10000);clock=setInterval(render,1000)}
+window.addEventListener('online',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
+</script></body></html>
